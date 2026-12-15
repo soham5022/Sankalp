@@ -1,8 +1,9 @@
 # Project Status — Sankalp
 
-**Active Phase:** Phase 0 — Automated Development Foundation (Ready for Phase 1 review; blocked only on interactive Vercel/GitHub auth if remote push/preview requires sign-in)  
+**Active Phase:** Phase 1 — Foundation & Cinematic UI (Implementation verified locally; Vercel interactive login & preview deployment remain pending owner authorization)  
 **Last Updated:** 2026-12-15 (`Asia/Kolkata`)  
 **Repository:** `https://github.com/soham5022/Sankalp.git`  
+**Branches:** `main` (Phase 0 baseline), `development` (Phase 1 active implementation)  
 **Supabase Project:** `Sankalp` (`gfuzdujvzuqboimelmqe`, `eu-west-1`, PostgreSQL `17.12`)  
 **Vercel Scope / Project:** `soham5022s-projects` / `sankalp`
 
@@ -13,33 +14,21 @@
 | Node.js | `v24.17.0` | Verified | Active runtime |
 | npm | `12.0.2` | Verified | Package manager |
 | Git | `2.47.1.windows.1` | Verified | Remote `origin` configured; `main` and `development` branches |
-| GitHub CLI (`gh`) | `2.106.1` | Installed / Logged out | Installed via `winget`; run `gh auth login` if CLI PR/repo workflows are needed |
-| Supabase CLI | `3.6.0` | Verified & Linked | Scoped devDependency; linked to `gfuzdujvzuqboimelmqe`; remote schema & types verified |
-| Vercel CLI | `69.2.0` | Installed / Logged out | Installed globally via npm; requires interactive `vercel login` before linking and preview deploy |
-| Docker Desktop | Not installed | Not available | Required only if running local `supabase start` / `supabase test db` |
+| GitHub CLI (`gh`) | `2.106.1` | Installed / Logged out | `git` pushes cleanly via Git Credential Manager; run `gh auth login` only if CLI PRs are desired |
+| Supabase CLI | `3.6.0` | Verified & Linked | Linked to `gfuzdujvzuqboimelmqe`; remote schema & types verified; connection preserved |
+| Vercel CLI | `69.2.0` | Installed / Logged out | Still logged out; awaiting interactive `vercel login` before linking and preview deploy |
+| Docker Desktop | Not installed | Not available | Required only for local container stack (`supabase start`) |
 
-## 2. Phase 0 Deliverables
+## 2. Phase 1 Deliverables
 
-- [x] React 19 + TypeScript 7 + Vite 8 + Tailwind CSS v4 project initialized
-- [x] Application routing (`/`, `/status`, `/roadmap`, `*`) with lazy-split secondary pages
-- [x] Sunrise theme tokens, `SankalpMark`, `AppShell`, `SurfaceCard`, `StatusBadge`, and `MotionConfig reducedMotion="user"`
-- [x] Typed environment parsing (`src/config/env.ts`) and guarded Supabase client (`src/lib/supabase.ts`)
-- [x] `.env.local` (gitignored) and `.env.example` (placeholders only) configured
-- [x] Supabase CLI initialized (`supabase/config.jsonc`), linked to `gfuzdujvzuqboimelmqe`, type generation (`npm run db:types`) and migration hygiene (`npm run db:validate`) verified
-- [x] Vercel SPA configuration (`vercel.json`) prepared for `soham5022s-projects` / `sankalp`
-- [x] Permanent project documentation (11 root markdown files) created
-- [x] Git repository initialized (`main` and `development` branches) and pushed to `origin`
-- [ ] Vercel CLI interactive authentication, project link, and Preview deployment (pending owner `vercel login`)
+- [x] **Design System & Sunrise Branding:** Updated tokens (`#F97316`, `#EA580C`, `#FFB347`, `#FFF8EF`, `#FAF5ED`, `#FFFCF8`, `#101C35`, `#0D9488`, `#16A34A`, `#EDE2D4`), `SankalpLogo` (full, compact, mark), SVG journey illustrations, favicon, `app-icon.svg`, `og-preview.svg`, and 3 generated sunrise mountain illustrations in `src/assets/`.
+- [x] **Cinematic Landing Page (`/`):** All 13 sections implemented (Sticky Navbar without pricing, Hero with framed live-matching dashboard preview, Product Intro for all learner types, 5-step Learning Journey, Interactive Dashboard Preview with Empty State switcher, 7 alternating Feature previews, 7 Starter + Custom Learning Paths, 3-step How It Works, Focus Timer & Consistency, Motivational sunrise quote banner, 6-item FAQ accordion, Final CTA, and Footer with clear Privacy/Terms placeholders).
+- [x] **Dashboard & Supporting Application Screens (`/app/*`):** Collapsible desktop sidebar + mobile drawer, `Asia/Kolkata` greeting & date header, global search dropdown, notifications popover, compact Sunrise Hero card, 5 key metrics, dynamic Subject Cards + `Add Subject` modal, Today's Study Plan, Upcoming Revision, Recharts weekly activity chart, Projects, Empty State mode toggle, and all 14 supporting screens including full 10-part `TopicDetailsPage`.
+- [x] **Auth & Onboarding UI (`/login`, `/signup`, `/forgot-password`, `/onboarding`):** Sunrise split-screen auth forms with validation (no password persistence), clearly marked Phase 2 Supabase Auth placeholders, and 4-step Onboarding flow.
+- [x] **Reusable UI Library & Isolation:** `Button`, `Input`, `Select`, `Dialog`, `Card`, `Badge`, `ProgressBar`, `ProgressRing`, `StatCard`, `Tabs`, `Breadcrumbs`, `Tooltip`, `EmptyState`, `Skeleton`, `ToastProvider`, `PageHeader`, `SearchInput`, `ErrorBoundary`, `SubjectCard`, `WeeklyStudyChart`, and isolated `PreviewWorkspaceContext`.
+- [x] **QA & Verification:** Typecheck, Oxlint, Vitest unit tests, production Vite build, `db:validate`, Playwright E2E + responsive checks (`360px`–`1920px`), and visual QA screenshots in `qa/screenshots/`.
+- [ ] **Vercel Preview Deployment:** Blocked pending owner `vercel login`.
 
-## 3. Verification Snapshot
+## 3. Next Milestone
 
-- `npm run typecheck`: Passing (`tsc -b`)
-- `npm run lint`: Passing (`oxlint .` — 0 warnings, 0 errors across 24 files)
-- `npm test`: Passing (`vitest run` — 3 test files, 9 tests)
-- `npm run build`: Passing (`vite build` — clean chunked output in `dist/`)
-- `npm run db:validate`: Passing (`scripts/validate-migrations.mjs`)
-- `npm run test:e2e`: Passing (`playwright test` — 1 Chromium E2E smoke test)
-
-## 4. Next Milestone
-
-Once owner completes `vercel login` (and optionally `gh auth login` for GitHub CLI workflows), link Vercel (`soham5022s-projects` / `sankalp`), configure preview env vars, verify a Preview deployment, and await explicit approval before starting **Phase 1: Foundation and Cinematic UI**.
+Once owner signs into Vercel (`vercel login`), link `soham5022s-projects` / `sankalp` and deploy a Preview build. Then await explicit owner sign-off before starting **Phase 2: Authentication and Database**.

@@ -1,28 +1,49 @@
 @import "tailwindcss";
 
 @theme {
-  --color-cream-50: #fffdf9;
-  --color-cream-100: #fdf8f2;
-  --color-cream-200: #f6ece0;
-  --color-navy-950: #0a1628;
-  --color-navy-900: #10213a;
-  --color-navy-700: #2b4263;
-  --color-navy-500: #556a87;
-  --color-sunrise-500: #e86f2c;
-  --color-sunrise-600: #cf5919;
-  --color-sunrise-100: #fde8da;
-  --color-teal-600: #0f766e;
-  --color-teal-500: #14b8a6;
+  /* Core Approved Sunrise Tokens */
+  --color-orange-primary: #f97316;
+  --color-orange-deep: #ea580c;
+  --color-sunrise-gold: #ffb347;
+  --color-cream-warm: #fff8ef;
+  --color-page-bg: #faf5ed;
+  --color-card-bg: #fffcf8;
+  --color-navy-ink: #101c35;
+  --color-text-secondary: #526077;
+  --color-text-muted: #64748b;
+  --color-teal-accent: #0d9488;
+  --color-teal-deep: #0f766e;
+  --color-success-green: #16a34a;
+  --color-border-warm: #ede2d4;
+
+  /* Supporting Tints & Scales */
+  --color-cream-50: #fffcf8;
+  --color-cream-100: #fff8ef;
+  --color-cream-200: #faf5ed;
+  --color-cream-300: #ede2d4;
+  --color-navy-950: #0a1326;
+  --color-navy-900: #101c35;
+  --color-navy-700: #293b5c;
+  --color-navy-500: #526077;
+  --color-sunrise-50: #fff5eb;
+  --color-sunrise-100: #fde8d2;
+  --color-sunrise-400: #ffb347;
+  --color-sunrise-500: #f97316;
+  --color-sunrise-600: #ea580c;
+  --color-teal-50: #f0fdfa;
   --color-teal-100: #d9f3ef;
+  --color-teal-500: #14b8a6;
+  --color-teal-600: #0d9488;
+  --color-teal-700: #0f766e;
 
   --font-sans: "Inter", "Segoe UI", system-ui, -apple-system, sans-serif;
-  --font-display: "Plus Jakarta Sans", "Inter", "Segoe UI", system-ui, sans-serif;
+  --font-display: "Plus Jakarta Sans", "Segoe UI", "Inter", system-ui, sans-serif;
 }
 
 @layer base {
   html {
-    background-color: var(--color-cream-100);
-    color: var(--color-navy-900);
+    background-color: var(--color-page-bg);
+    color: var(--color-navy-ink);
     font-family: var(--font-sans);
     scroll-behavior: smooth;
   }
@@ -30,18 +51,14 @@
   body {
     margin: 0;
     min-height: 100vh;
-    background: radial-gradient(
-      circle at 50% 0%,
-      rgba(232, 111, 44, 0.08),
-      transparent 48%
-    ),
-    var(--color-cream-100);
-    color: var(--color-navy-900);
+    background-color: var(--color-page-bg);
+    color: var(--color-navy-ink);
     -webkit-font-smoothing: antialiased;
+    overflow-x: hidden;
   }
 
   :focus-visible {
-    outline: 2px solid var(--color-teal-600);
+    outline: 2px solid var(--color-teal-accent);
     outline-offset: 2px;
   }
 }

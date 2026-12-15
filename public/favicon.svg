@@ -1,6 +1,21 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none">
-  <rect width="64" height="64" rx="16" fill="#FDF8F2" />
-  <circle cx="32" cy="24" r="10" fill="#E86F2C" />
-  <path d="M10 48L26 26L36 39L43 31L54 48H10Z" fill="#10213A" />
-  <path d="M10 48H54" stroke="#0F766E" stroke-width="3" stroke-linecap="round" />
+  <defs>
+    <linearGradient id="sunGlow" x1="32" y1="10" x2="32" y2="42" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#FFB347" />
+      <stop offset="1" stop-color="#F97316" />
+    </linearGradient>
+    <linearGradient id="skyWash" x1="0" y1="0" x2="64" y2="64" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#FFF8EF" />
+      <stop offset="1" stop-color="#FDE8D2" />
+    </linearGradient>
+  </defs>
+  <rect width="64" height="64" rx="16" fill="url(#skyWash)" />
+  <rect x="1.5" y="1.5" width="61" height="61" rx="14.5" stroke="#EDE2D4" stroke-width="3" />
+  <circle cx="32" cy="27" r="11" fill="url(#sunGlow)" />
+  <path d="M32 10V13M19 15L21.5 17.5M45 15L42.5 17.5" stroke="#EA580C" stroke-width="2.5" stroke-linecap="round" />
+  <path d="M9 49L25 27L35 39L43 30L55 49H9Z" fill="#101C35" />
+  <path d="M25 27L31 35L27 38L21 33L25 27Z" fill="#FFF8EF" fill-opacity="0.22" />
+  <path d="M35 39V22" stroke="#EA580C" stroke-width="2.2" stroke-linecap="round" />
+  <path d="M35 22L44 25.2L35 28.5V22Z" fill="#F97316" />
+  <path d="M9 49H55" stroke="#0D9488" stroke-width="3.5" stroke-linecap="round" />
 </svg>

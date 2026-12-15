@@ -1,0 +1,30 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 630" fill="none">
+  <defs>
+    <linearGradient id="ogBg" x1="0" y1="0" x2="1200" y2="630" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#FAF5ED" />
+      <stop offset="0.6" stop-color="#FFF8EF" />
+      <stop offset="1" stop-color="#FDE4C8" />
+    </linearGradient>
+    <radialGradient id="ogSun" cx="0" cy="0" r="1" gradientUnits="userSpaceOnUse" gradientTransform="translate(910 290) rotate(90) scale(240)">
+      <stop offset="0" stop-color="#FFB347" stop-opacity="0.95" />
+      <stop offset="0.55" stop-color="#F97316" stop-opacity="0.45" />
+      <stop offset="1" stop-color="#F97316" stop-opacity="0" />
+    </radialGradient>
+  </defs>
+  <rect width="1200" height="630" fill="url(#ogBg)" />
+  <circle cx="910" cy="290" r="240" fill="url(#ogSun)" />
+  <circle cx="910" cy="290" r="88" fill="#FFB347" />
+  <path d="M560 540L760 320L885 435L995 310L1200 540V630H560V540Z" fill="#101C35" fill-opacity="0.16" />
+  <path d="M640 630L840 375L965 490L1065 380L1200 555V630H640Z" fill="#101C35" />
+  <path d="M0 590H1200" stroke="#0D9488" stroke-width="10" />
+  <rect x="88" y="96" width="84" height="84" rx="22" fill="#FFF8EF" stroke="#EDE2D4" stroke-width="3" />
+  <circle cx="130" cy="132" r="16" fill="#F97316" />
+  <path d="M102 162L122 134L134 148L144 137L158 162H102Z" fill="#101C35" />
+  <path d="M102 162H158" stroke="#0D9488" stroke-width="4" stroke-linecap="round" />
+  <text x="196" y="138" fill="#101C35" font-family="Segoe UI, Arial, sans-serif" font-size="36" font-weight="800" letter-spacing="3">SANKALP</text>
+  <text x="196" y="168" fill="#64748B" font-family="Segoe UI, Arial, sans-serif" font-size="16" font-weight="600" letter-spacing="3">LEARN. BUILD. EVOLVE.</text>
+  <text x="88" y="290" fill="#101C35" font-family="Segoe UI, Arial, sans-serif" font-size="56" font-weight="800">Every great journey</text>
+  <text x="88" y="356" fill="#101C35" font-family="Segoe UI, Arial, sans-serif" font-size="56" font-weight="800">begins with a <tspan fill="#EA580C">Sankalp.</tspan></text>
+  <text x="88" y="425" fill="#64748B" font-family="Segoe UI, Arial, sans-serif" font-size="25">Organize your subjects, track study goals, revise consistently,</text>
+  <text x="88" y="460" fill="#64748B" font-family="Segoe UI, Arial, sans-serif" font-size="25">and turn daily momentum into lasting mastery.</text>
+</svg>

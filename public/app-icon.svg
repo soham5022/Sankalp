@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 192 192" fill="none">
+  <defs>
+    <linearGradient id="appBg" x1="0" y1="0" x2="192" y2="192" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#FFF8EF" />
+      <stop offset="1" stop-color="#FDE4C8" />
+    </linearGradient>
+    <linearGradient id="appSun" x1="96" y1="36" x2="96" y2="116" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#FFB347" />
+      <stop offset="1" stop-color="#F97316" />
+    </linearGradient>
+  </defs>
+  <rect width="192" height="192" rx="44" fill="url(#appBg)" />
+  <circle cx="96" cy="82" r="34" fill="url(#appSun)" />
+  <path d="M96 30V40M56 46L63 53M136 46L129 53" stroke="#EA580C" stroke-width="6" stroke-linecap="round" />
+  <path d="M26 146L74 82L104 118L128 90L166 146H26Z" fill="#101C35" />
+  <path d="M74 82L91 103L81 112L63 97L74 82Z" fill="#FFF8EF" fill-opacity="0.2" />
+  <path d="M104 118V66" stroke="#EA580C" stroke-width="6" stroke-linecap="round" />
+  <path d="M104 66L132 76L104 86V66Z" fill="#F97316" />
+  <path d="M26 146H166" stroke="#0D9488" stroke-width="9" stroke-linecap="round" />
+</svg>

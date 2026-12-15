@@ -1,5 +1,9 @@
-import { StatusBadge } from '../components/ui/StatusBadge.tsx'
-import { SurfaceCard } from '../components/ui/SurfaceCard.tsx'
+import { ArrowLeft } from 'lucide-react'
+import { Link } from 'react-router-dom'
+import { SankalpLogo } from '../components/brand/SankalpLogo.tsx'
+import { Badge } from '../components/ui/Badge.tsx'
+import { buttonClassName } from '../components/ui/buttonStyles.ts'
+import { Card } from '../components/ui/Card.tsx'
 import { appEnv } from '../config/env.ts'
 import { getSupabaseClient } from '../lib/supabase.ts'
 
@@ -10,41 +14,63 @@ export function SystemStatusPage() {
     : 'Not configured'
 
   return (
-    <div className="space-y-6">
-      <div>
-        <h1 className="font-display text-2xl font-bold text-navy-900">
-          Environment &amp; Integration Status
-        </h1>
-        <p className="mt-1 text-sm text-navy-700">
-          Phase 0 client configuration checks. Privileged keys are never loaded
-          or exposed in the browser bundle.
-        </p>
-      </div>
+    <div className="min-h-screen bg-page-bg px-4 py-10 text-navy-ink sm:px-6">
+      <div className="mx-auto max-w-3xl space-y-6">
+        <div className="flex items-center justify-between gap-4">
+          <Link to="/">
+            <SankalpLogo variant="full" size="sm" />
+          </Link>
+          <Link
+            to="/app"
+            className={buttonClassName({ variant: 'outline', size: 'sm' })}
+          >
+            <ArrowLeft className="h-4 w-4" aria-hidden="true" />
+            <span>Open Workspace</span>
+          </Link>
+        </div>
 
-      <SurfaceCard>
-        <dl className="divide-y divide-cream-200 text-sm">
-          <div className="flex flex-wrap items-center justify-between gap-2 py-3">
-            <dt className="font-medium text-navy-900">Supabase Client</dt>
-            <dd className="flex items-center gap-2">
-              <span className="text-navy-700">{maskedHost}</span>
-              <StatusBadge
-                label={clientReady ? 'Initialized' : 'Missing Env'}
-                tone={clientReady ? 'verified' : 'neutral'}
-              />
-            </dd>
-          </div>
-          <div className="flex flex-wrap items-center justify-between gap-2 py-3">
-            <dt className="font-medium text-navy-900">Default Timezone</dt>
-            <dd className="text-navy-700">{appEnv.appTimezone}</dd>
-          </div>
-          <div className="flex flex-wrap items-center justify-between gap-2 py-3">
-            <dt className="font-medium text-navy-900">Motion Accessibility</dt>
-            <dd>
-              <StatusBadge label="Reduced Motion Respected" tone="teal" />
-            </dd>
-          </div>
-        </dl>
-      </SurfaceCard>
+        <div>
+          <h1 className="font-display text-2xl font-extrabold text-navy-ink">
+            Environment &amp; Integration Status
+          </h1>
+          <p className="mt-1 text-sm text-text-secondary">
+            Public client environment verification. Privileged keys are never
+            loaded or exposed in the browser bundle.
+          </p>
+        </div>
+
+        <Card padding="md">
+          <dl className="divide-y divide-border-warm text-sm">
+            <div className="flex flex-wrap items-center justify-between gap-2 py-3">
+              <dt className="font-semibold text-navy-ink">Supabase Client</dt>
+              <dd className="flex items-center gap-2">
+                <span className="text-text-secondary">{maskedHost}</span>
+                <Badge tone={clientReady ? 'teal' : 'cream'}>
+                  {clientReady ? 'Initialized' : 'Missing Env'}
+                </Badge>
+              </dd>
+            </div>
+            <div className="flex flex-wrap items-center justify-between gap-2 py-3">
+              <dt className="font-semibold text-navy-ink">Default Timezone</dt>
+              <dd className="font-medium text-text-secondary">
+                {appEnv.appTimezone}
+              </dd>
+            </div>
+            <div className="flex flex-wrap items-center justify-between gap-2 py-3">
+              <dt className="font-semibold text-navy-ink">Active UI Phase</dt>
+              <dd>
+                <Badge tone="orange">Phase 1 — Foundation &amp; Cinematic UI</Badge>
+              </dd>
+            </div>
+            <div className="flex flex-wrap items-center justify-between gap-2 py-3">
+              <dt className="font-semibold text-navy-ink">Motion Accessibility</dt>
+              <dd>
+                <Badge tone="teal">Reduced Motion Respected</Badge>
+              </dd>
+            </div>
+          </dl>
+        </Card>
+      </div>
     </div>
   )
 }

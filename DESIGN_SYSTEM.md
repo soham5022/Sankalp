@@ -4,38 +4,37 @@
 
 Sankalp uses a **premium cinematic sunrise** visual identity built to feel calm, motivational, and distraction-free:
 
-- **Warm Cream Canvas:** Reduces visual glare and creates an editorial study-journal warmth.
-- **Sunrise Orange & Horizon Teal Accents:** Signal active progress, momentum, and verified completion without neon fatigue.
-- **Deep Navy Typography:** High-contrast, grounded editorial legibility across headings and body copy.
-- **Mountain-Inspired Identity:** Minimal geometric peaks paired with a rising sun in `SankalpMark` (`src/components/brand/SankalpMark.tsx` and `public/favicon.svg`), symbolizing steady climb and clarity.
+- **Warm Cream Canvas:** `#FAF5ED` page canvas and `#FFF8EF` warm cream bands eliminate harsh glare.
+- **Card Surfaces & Borders:** `#FFFCF8` card surfaces framed with warm `#EDE2D4` hairline borders and subtle elevation.
+- **Sunrise Orange & Horizon Teal Accents:** `#F97316` / `#EA580C` primary calls-to-action paired with `#FFB347` golden accents, `#0D9488` teal secondary markers, and `#16A34A` completion indicators.
+- **Deep Navy Typography:** `#101C35` primary ink and `#526077` / `#64748B` secondary copy for crisp WCAG AA contrast.
+- **Original Sunrise Artwork & Mountain Brand Identity:** Three cohesive sunrise mountain illustrations stored locally in `src/assets/` (`hero-sunrise-landscape.jpg`, `dashboard-sunrise-banner.jpg`, `motivation-peak-sunrise.jpg`) paired with `SankalpLogo`, `JourneyIllustrations`, `public/favicon.svg`, `public/app-icon.svg`, and `public/og-preview.svg`.
 
-## 2. Color Tokens (`src/index.css`)
+## 2. Color Tokens (`src/index.css` & `src/config/theme.ts`)
 
 | Token | Hex | Usage |
 | --- | --- | --- |
-| `--color-cream-50` | `#fffdf9` | Elevated card surfaces and sticky headers |
-| `--color-cream-100` | `#fdf8f2` | Primary page canvas background |
-| `--color-cream-200` | `#f6ece0` | Subtle borders, dividers, and secondary pills |
-| `--color-navy-950` | `#0a1628` | Maximum-contrast accents |
-| `--color-navy-900` | `#10213a` | Primary headings and strong ink |
-| `--color-navy-700` | `#2b4263` | Body text and navigation links |
-| `--color-navy-500` | `#556a87` | Captions, timestamps, and metadata |
-| `--color-sunrise-500` | `#e86f2c` | Primary CTA buttons, brand sun, active badges |
-| `--color-sunrise-600` | `#cf5919` | Hover state for primary actions and active nav text |
-| `--color-sunrise-100` | `#fde8da` | Active route pills and sunrise highlights |
-| `--color-teal-600` | `#0f766e` | Focus outlines, verified indicators, horizon line |
-| `--color-teal-500` | `#14b8a6` | Secondary horizon accents |
-| `--color-teal-100` | `#d9f3ef` | Verified / healthy status badge surfaces |
+| `--color-orange-primary` | `#F97316` | Primary buttons, progress highlights, brand sun |
+| `--color-orange-deep` | `#EA580C` | Button hover states, active links, emphasis |
+| `--color-sunrise-gold` | `#FFB347` | Sunrise gradients, secondary chart bars, highlights |
+| `--color-cream-warm` | `#FFF8EF` | Hero banners, warm highlights, muted input shells |
+| `--color-page-bg` | `#FAF5ED` | Primary application and landing background |
+| `--color-card-bg` | `#FFFCF8` | Cards, dialogs, sidebar, sticky header surfaces |
+| `--color-navy-ink` | `#101C35` | Headings, high-emphasis copy, dark contrast overlays |
+| `--color-text-secondary` | `#526077` | Accessible body descriptions and secondary labels |
+| `--color-text-muted` | `#64748B` | Captions, placeholders, subtle metadata |
+| `--color-teal-accent` | `#0D9488` | Focus rings, secondary accents, verified badges |
+| `--color-success-green` | `#16A34A` | Completed milestones and completion states |
+| `--color-border-warm` | `#EDE2D4` | Card borders, dividers, progress tracks |
 
-## 3. Typography & Layout
+## 3. Component System (`src/components/`)
 
-- **Display Font:** `Plus Jakarta Sans`, `Inter`, `Segoe UI`, sans-serif
-- **Body Font:** `Inter`, `Segoe UI`, system-ui, sans-serif
-- **Container Rhythm:** `max-w-5xl` centered layout in Phase 0 shell (`src/components/layout/AppShell.tsx`) expanding cleanly for full-bleed Phase 1 sunrise storytelling sections.
-- **Responsive Breakpoints:** Mobile-first grid and flex wrapping; clear tap targets and `focus-visible` outlines (`2px solid var(--color-teal-600)`).
+- **UI Primitives (`src/components/ui/`):** `Button` (`buttonStyles.ts`), `Input`, `Select`, `Dialog`, `Card`, `Badge`, `ProgressBar`, `ProgressRing`, `StatCard`, `Tabs`, `Breadcrumbs`, `Tooltip`, `EmptyState`, `Skeleton`, `ToastProvider`, `PageHeader`, `SearchInput`.
+- **Domain & Visualization:** `SubjectCard`, `AddSubjectModal`, `SubjectIcon`, `WeeklyStudyChart` (Recharts), `SankalpLogo`, `JourneyIllustrations`, `ErrorBoundary`.
+- **Responsive Breakpoints:** Verified cleanly from `360px` and `390px` mobile drawers up through `768px`, `1024px`, `1440px`, and `1920px` desktop grids without horizontal overflow.
 
 ## 4. Motion & Reduced-Motion Accessibility
 
-- All animations wrap inside `<MotionConfig reducedMotion="user">` at the root (`src/App.tsx`).
-- `src/index.css` includes `@media (prefers-reduced-motion: reduce)` resetting `scroll-behavior: auto` and compressing CSS transition/animation durations so users sensitive to motion experience instant, crisp transitions.
-- Avoid gratuitous parallax, bouncing loaders, or distracting continuous loops inside study views.
+- Root wrapped in `<MotionConfig reducedMotion="user">` (`src/App.tsx`).
+- `src/index.css` applies `@media (prefers-reduced-motion: reduce)` across scroll behavior, transitions, and keyframe animations.
+- Animations are limited to subtle hero entrances, smooth sidebar collapse, and restrained progress bar transitions without scroll hijacking or blank-content traps.
