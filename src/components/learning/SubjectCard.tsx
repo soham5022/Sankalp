@@ -27,7 +27,7 @@ export function SubjectCard({ subject, compact = false }: SubjectCardProps) {
           : 'orange'
 
   return (
-    <Card interactive padding={compact ? 'sm' : 'md'} className="flex flex-col justify-between gap-4">
+    <Card interactive padding={compact ? 'sm' : 'md'} className="flex min-w-0 flex-col justify-between gap-4">
       <div className="space-y-3">
         <div className="flex items-start justify-between gap-3">
           <div className="flex items-center gap-3 min-w-0">
@@ -67,7 +67,7 @@ export function SubjectCard({ subject, compact = false }: SubjectCardProps) {
       <div className="flex items-center justify-between gap-2 pt-1">
         <Badge tone={styles.badgeTone}>{subject.category}</Badge>
         <Link
-          to={`/app/subjects/${subject.id}`}
+          to={`/demo/subjects/${subject.id}`}
           className="inline-flex items-center gap-1 text-xs font-semibold text-orange-deep hover:text-orange-primary"
         >
           <span>Continue learning</span>

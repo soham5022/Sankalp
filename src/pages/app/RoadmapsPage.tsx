@@ -89,7 +89,7 @@ export function RoadmapsPage() {
                   {pct}% complete ({roadmap.completedConcepts}/{roadmap.totalConcepts})
                 </span>
                 <Link
-                  to={`/app/subjects/${roadmap.id}`}
+                  to={`/demo/subjects/${roadmap.id}`}
                   className="inline-flex items-center gap-1 text-xs font-bold text-orange-deep hover:underline"
                 >
                   <span>Open Roadmap</span>

@@ -23,7 +23,7 @@ export function Card({
   return (
     <div
       className={[
-        'rounded-2xl border border-border-warm bg-card-bg shadow-xs',
+        'min-w-0 rounded-2xl border border-border-warm bg-card-bg shadow-xs',
         PADDING_CLASSES[padding],
         interactive
           ? 'transition-all duration-200 hover:-translate-y-0.5 hover:border-orange-primary/35 hover:shadow-md'

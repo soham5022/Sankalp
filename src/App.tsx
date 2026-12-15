@@ -1,9 +1,15 @@
 import { MotionConfig } from 'motion/react'
 import { lazy, Suspense } from 'react'
 import { BrowserRouter, Route, Routes } from 'react-router-dom'
+import {
+  AdminRoute,
+  GuestOnlyRoute,
+  ProtectedRoute,
+} from './components/auth/RouteGuards.tsx'
 import { ErrorBoundary } from './components/common/ErrorBoundary.tsx'
-import { ToastProvider } from './components/ui/ToastProvider.tsx'
 import { WorkspaceSkeleton } from './components/ui/Skeleton.tsx'
+import { ToastProvider } from './components/ui/ToastProvider.tsx'
+import { AuthProvider } from './context/AuthContext.tsx'
 import { PreviewWorkspaceProvider } from './context/PreviewWorkspaceContext.tsx'
 import { LandingPage } from './pages/LandingPage.tsx'
 
@@ -12,6 +18,55 @@ const DashboardLayout = lazy(() =>
     default: m.DashboardLayout,
   })),
 )
+const AuthenticatedLayout = lazy(() =>
+  import('./components/layout/AuthenticatedLayout.tsx').then((m) => ({
+    default: m.AuthenticatedLayout,
+  })),
+)
+
+// Real Supabase-backed authenticated workspace pages (/app & /admin)
+const AuthenticatedDashboardPage = lazy(() =>
+  import('./pages/app/AuthenticatedDashboardPage.tsx').then((m) => ({
+    default: m.AuthenticatedDashboardPage,
+  })),
+)
+const AuthenticatedLearningPage = lazy(() =>
+  import('./pages/app/AuthenticatedPlaceholderPages.tsx').then((m) => ({
+    default: m.AuthenticatedLearningPage,
+  })),
+)
+const AuthenticatedTasksGoalsPage = lazy(() =>
+  import('./pages/app/AuthenticatedPlaceholderPages.tsx').then((m) => ({
+    default: m.AuthenticatedTasksGoalsPage,
+  })),
+)
+const AuthenticatedModuleStubPage = lazy(() =>
+  import('./pages/app/AuthenticatedPlaceholderPages.tsx').then((m) => ({
+    default: m.AuthenticatedModuleStubPage,
+  })),
+)
+const RealSettingsPage = lazy(() =>
+  import('./pages/app/AuthenticatedAccountPages.tsx').then((m) => ({
+    default: m.RealSettingsPage,
+  })),
+)
+const RealProfilePage = lazy(() =>
+  import('./pages/app/AuthenticatedAccountPages.tsx').then((m) => ({
+    default: m.RealProfilePage,
+  })),
+)
+const RealHelpPage = lazy(() =>
+  import('./pages/app/AuthenticatedAccountPages.tsx').then((m) => ({
+    default: m.RealHelpPage,
+  })),
+)
+const AdminFoundationPage = lazy(() =>
+  import('./pages/app/AdminFoundationPage.tsx').then((m) => ({
+    default: m.AdminFoundationPage,
+  })),
+)
+
+// Public isolated demo preview workspace (/demo/*)
 const DashboardPage = lazy(() =>
   import('./pages/app/DashboardPage.tsx').then((m) => ({
     default: m.DashboardPage,
@@ -87,6 +142,8 @@ const HelpPage = lazy(() =>
     default: m.HelpPage,
   })),
 )
+
+// Auth & Public Utility Pages
 const LoginPage = lazy(() =>
   import('./pages/auth/LoginPage.tsx').then((m) => ({
     default: m.LoginPage,
@@ -102,9 +159,24 @@ const ForgotPasswordPage = lazy(() =>
     default: m.ForgotPasswordPage,
   })),
 )
+const ResetPasswordPage = lazy(() =>
+  import('./pages/auth/ResetPasswordPage.tsx').then((m) => ({
+    default: m.ResetPasswordPage,
+  })),
+)
+const AuthCallbackPage = lazy(() =>
+  import('./pages/auth/AuthCallbackPage.tsx').then((m) => ({
+    default: m.AuthCallbackPage,
+  })),
+)
 const OnboardingPage = lazy(() =>
   import('./pages/auth/OnboardingPage.tsx').then((m) => ({
     default: m.OnboardingPage,
+  })),
+)
+const UnauthorizedPage = lazy(() =>
+  import('./pages/UnauthorizedPage.tsx').then((m) => ({
+    default: m.UnauthorizedPage,
   })),
 )
 const LegalPlaceholderPage = lazy(() =>
@@ -128,15 +200,100 @@ export function AppRoutes() {
     <Suspense fallback={<WorkspaceSkeleton />}>
       <Routes>
         <Route path="/" element={<LandingPage />} />
-        <Route path="/login" element={<LoginPage />} />
-        <Route path="/signup" element={<SignupPage />} />
-        <Route path="/forgot-password" element={<ForgotPasswordPage />} />
-        <Route path="/onboarding" element={<OnboardingPage />} />
+
+        <Route
+          path="/login"
+          element={
+            <GuestOnlyRoute>
+              <LoginPage />
+            </GuestOnlyRoute>
+          }
+        />
+        <Route
+          path="/signup"
+          element={
+            <GuestOnlyRoute>
+              <SignupPage />
+            </GuestOnlyRoute>
+          }
+        />
+        <Route
+          path="/forgot-password"
+          element={
+            <GuestOnlyRoute>
+              <ForgotPasswordPage />
+            </GuestOnlyRoute>
+          }
+        />
+
+        <Route path="/auth/callback" element={<AuthCallbackPage />} />
+        <Route path="/reset-password" element={<ResetPasswordPage />} />
+        <Route path="/unauthorized" element={<UnauthorizedPage />} />
         <Route path="/privacy" element={<LegalPlaceholderPage kind="privacy" />} />
         <Route path="/terms" element={<LegalPlaceholderPage kind="terms" />} />
         <Route path="/status" element={<SystemStatusPage />} />
 
-        <Route path="/app" element={<DashboardLayout />}>
+        <Route
+          path="/onboarding"
+          element={
+            <ProtectedRoute requireOnboardingComplete={false}>
+              <OnboardingPage />
+            </ProtectedRoute>
+          }
+        />
+
+        <Route
+          path="/app"
+          element={
+            <ProtectedRoute>
+              <AuthenticatedLayout />
+            </ProtectedRoute>
+          }
+        >
+          <Route index element={<AuthenticatedDashboardPage />} />
+          <Route path="learning" element={<AuthenticatedLearningPage />} />
+          <Route
+            path="roadmaps"
+            element={<AuthenticatedModuleStubPage section="roadmaps" />}
+          />
+          <Route
+            path="planner"
+            element={<AuthenticatedModuleStubPage section="planner" />}
+          />
+          <Route path="tasks" element={<AuthenticatedTasksGoalsPage />} />
+          <Route
+            path="revision"
+            element={<AuthenticatedModuleStubPage section="revision" />}
+          />
+          <Route
+            path="projects"
+            element={<AuthenticatedModuleStubPage section="projects" />}
+          />
+          <Route
+            path="notes"
+            element={<AuthenticatedModuleStubPage section="notes" />}
+          />
+          <Route
+            path="analytics"
+            element={<AuthenticatedModuleStubPage section="analytics" />}
+          />
+          <Route path="settings" element={<RealSettingsPage />} />
+          <Route path="profile" element={<RealProfilePage />} />
+          <Route path="help" element={<RealHelpPage />} />
+        </Route>
+
+        <Route
+          path="/admin"
+          element={
+            <AdminRoute>
+              <AuthenticatedLayout />
+            </AdminRoute>
+          }
+        >
+          <Route index element={<AdminFoundationPage />} />
+        </Route>
+
+        <Route path="/demo" element={<DashboardLayout />}>
           <Route index element={<DashboardPage />} />
           <Route path="learning" element={<MyLearningPage />} />
           <Route path="roadmaps" element={<RoadmapsPage />} />
@@ -168,11 +325,13 @@ export function App() {
     <ErrorBoundary>
       <MotionConfig reducedMotion="user">
         <ToastProvider>
-          <PreviewWorkspaceProvider>
-            <BrowserRouter>
-              <AppRoutes />
-            </BrowserRouter>
-          </PreviewWorkspaceProvider>
+          <AuthProvider>
+            <PreviewWorkspaceProvider>
+              <BrowserRouter>
+                <AppRoutes />
+              </BrowserRouter>
+            </PreviewWorkspaceProvider>
+          </AuthProvider>
         </ToastProvider>
       </MotionConfig>
     </ErrorBoundary>

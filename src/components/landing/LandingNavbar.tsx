@@ -16,7 +16,7 @@ export function LandingNavbar() {
 
   return (
     <header className="sticky top-0 z-40 border-b border-border-warm/90 bg-page-bg/92 backdrop-blur-md">
-      <div className="mx-auto flex max-w-7xl items-center justify-between gap-4 px-4 py-3 sm:px-6 lg:px-8">
+      <div className="mx-auto flex w-full max-w-[1760px] items-center justify-between gap-4 px-5 py-3 sm:px-8 lg:px-12 xl:px-16">
         <a
           href="#hero"
           aria-label="Sankalp home"
@@ -27,20 +27,20 @@ export function LandingNavbar() {
 
         <nav
           aria-label="Landing navigation"
-          className="hidden items-center gap-1 lg:flex"
+          className="hidden items-center gap-1.5 lg:flex"
         >
           {LANDING_LINKS.map((item) => (
             <a
               key={item.href}
               href={item.href}
-              className="rounded-xl px-3.5 py-2 text-sm font-semibold text-navy-700 transition-colors hover:bg-sunrise-100/65 hover:text-navy-ink"
+              className="rounded-xl px-4 py-2 text-sm font-semibold text-navy-700 transition-colors hover:bg-sunrise-100/70 hover:text-navy-ink"
             >
               {item.label}
             </a>
           ))}
         </nav>
 
-        <div className="hidden items-center gap-2.5 lg:flex">
+        <div className="hidden items-center gap-3 lg:flex">
           <Link
             to="/login"
             className={buttonClassName({ variant: 'outline', size: 'md' })}
@@ -75,7 +75,7 @@ export function LandingNavbar() {
       {mobileOpen ? (
         <div
           id="landing-mobile-menu"
-          className="border-t border-border-warm bg-card-bg px-4 py-4 lg:hidden"
+          className="border-t border-border-warm bg-card-bg px-5 py-4 lg:hidden"
         >
           <nav aria-label="Mobile landing navigation" className="flex flex-col gap-1">
             {LANDING_LINKS.map((item) => (

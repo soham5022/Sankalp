@@ -76,11 +76,11 @@ export function TopicDetailsPage() {
         title={topic.title}
         subtitle={topic.summary}
         breadcrumbs={[
-          { label: 'Dashboard', to: '/app' },
-          { label: subject.shortTitle, to: `/app/subjects/${subject.id}` },
+          { label: 'Dashboard', to: '/demo' },
+          { label: subject.shortTitle, to: `/demo/subjects/${subject.id}` },
           {
             label: mod.title,
-            to: `/app/subjects/${subject.id}/modules/${mod.id}`,
+            to: `/demo/subjects/${subject.id}/modules/${mod.id}`,
           },
           { label: topic.title },
         ]}
@@ -326,7 +326,7 @@ export function TopicDetailsPage() {
       >
         {prevItem ? (
           <Link
-            to={`/app/topics/${prevItem.topic.id}`}
+            to={`/demo/topics/${prevItem.topic.id}`}
             className={buttonClassName({ variant: 'outline', size: 'md' })}
           >
             <ArrowLeft className="h-4 w-4" aria-hidden="true" />
@@ -340,7 +340,7 @@ export function TopicDetailsPage() {
 
         {nextItem ? (
           <Link
-            to={`/app/topics/${nextItem.topic.id}`}
+            to={`/demo/topics/${nextItem.topic.id}`}
             className={buttonClassName({ variant: 'primary', size: 'md' })}
           >
             <span className="truncate max-w-[200px] sm:max-w-xs">

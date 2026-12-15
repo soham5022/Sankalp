@@ -31,24 +31,24 @@ import { SearchInput } from '../ui/SearchInput.tsx'
 import { Tooltip } from '../ui/Tooltip.tsx'
 
 const PRIMARY_LEARNING_NAV = [
-  { to: '/app', label: 'Dashboard', icon: LayoutDashboard, end: true },
-  { to: '/app/learning', label: 'My Learning', icon: BookOpen, end: false },
-  { to: '/app/roadmaps', label: 'Roadmaps', icon: Compass, end: false },
+  { to: '/demo', label: 'Dashboard', icon: LayoutDashboard, end: true },
+  { to: '/demo/learning', label: 'My Learning', icon: BookOpen, end: false },
+  { to: '/demo/roadmaps', label: 'Roadmaps', icon: Compass, end: false },
 ] as const
 
 const PRIMARY_PRACTICE_NAV = [
-  { to: '/app/planner', label: 'Study Planner', icon: CalendarDays, end: false },
-  { to: '/app/tasks', label: 'Tasks & Goals', icon: CheckSquare, end: false },
-  { to: '/app/revision', label: 'Revision', icon: RefreshCw, end: false },
-  { to: '/app/projects', label: 'Projects', icon: FolderGit2, end: false },
-  { to: '/app/notes', label: 'Notes & Resources', icon: NotebookText, end: false },
-  { to: '/app/analytics', label: 'Analytics', icon: BarChart3, end: false },
+  { to: '/demo/planner', label: 'Study Planner', icon: CalendarDays, end: false },
+  { to: '/demo/tasks', label: 'Tasks & Goals', icon: CheckSquare, end: false },
+  { to: '/demo/revision', label: 'Revision', icon: RefreshCw, end: false },
+  { to: '/demo/projects', label: 'Projects', icon: FolderGit2, end: false },
+  { to: '/demo/notes', label: 'Notes & Resources', icon: NotebookText, end: false },
+  { to: '/demo/analytics', label: 'Analytics', icon: BarChart3, end: false },
 ] as const
 
 const SECONDARY_NAV = [
-  { to: '/app/settings', label: 'Settings', icon: Settings },
-  { to: '/app/profile', label: 'Profile', icon: User },
-  { to: '/app/help', label: 'Help', icon: HelpCircle },
+  { to: '/demo/settings', label: 'Settings', icon: Settings },
+  { to: '/demo/profile', label: 'Profile', icon: User },
+  { to: '/demo/help', label: 'Help', icon: HelpCircle },
 ] as const
 
 export function DashboardLayout() {
@@ -89,7 +89,7 @@ export function DashboardLayout() {
         results.push({
           label: subj.title,
           meta: `Subject · ${subj.category}`,
-          to: `/app/subjects/${subj.id}`,
+          to: `/demo/subjects/${subj.id}`,
         })
       }
       for (const mod of subj.modules) {
@@ -98,7 +98,7 @@ export function DashboardLayout() {
             results.push({
               label: topic.title,
               meta: `Topic · ${subj.shortTitle}`,
-              to: `/app/topics/${topic.id}`,
+              to: `/demo/topics/${topic.id}`,
             })
           }
         }
@@ -113,7 +113,7 @@ export function DashboardLayout() {
         results.push({
           label: note.title,
           meta: `${note.kind} · ${note.subjectTitle}`,
-          to: '/app/notes',
+          to: '/demo/notes',
         })
       }
     }
@@ -267,9 +267,8 @@ export function DashboardLayout() {
     <div className="flex min-h-screen bg-page-bg text-navy-ink">
       {/* Desktop collapsible sidebar */}
       <aside
-        className={`hidden shrink-0 border-r border-border-warm bg-card-bg transition-all duration-200 lg:block ${
-          collapsed ? 'w-20 p-3' : 'w-64 p-4'
-        }`}
+        className={`hidden shrink-0 border-r border-border-warm bg-card-bg transition-all duration-200 lg:block ${collapsed ? 'w-20 p-3' : 'w-64 p-4'
+          }`}
       >
         <div className="sticky top-4 h-[calc(100vh-2rem)] overflow-y-auto">
           {sidebarContent(false)}
@@ -296,15 +295,15 @@ export function DashboardLayout() {
 
       {/* Main Content Area */}
       <div className="flex min-w-0 flex-1 flex-col">
-        {/* Phase 1 Preview Notice Bar */}
-        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border-warm bg-sunrise-50/80 px-4 py-2 text-xs sm:px-6">
+        {/* Demo Preview Notice Bar */}
+        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border-warm bg-sunrise-50/80 px-4 py-2 text-xs sm:px-6 lg:px-8">
           <div className="flex items-center gap-2 text-navy-700">
             <Sparkles className="h-3.5 w-3.5 shrink-0 text-orange-deep" aria-hidden="true" />
             <span>
               <strong className="font-semibold text-navy-ink">
-                Phase 1 UI Preview:
+                Demo Preview:
               </strong>{' '}
-              Explore sample data or empty-state onboarding. Live database sync arrives in Phase 2.
+              Explore sample study progress or toggle a fresh new-learner workspace.
             </span>
           </div>
           <div className="flex items-center gap-2">
@@ -326,7 +325,7 @@ export function DashboardLayout() {
 
         {/* Sticky Dashboard Header */}
         <header className="sticky top-0 z-30 border-b border-border-warm bg-card-bg/92 backdrop-blur-md">
-          <div className="flex flex-wrap items-center justify-between gap-3 px-4 py-3 sm:px-6">
+          <div className="mx-auto flex w-full max-w-[1760px] flex-wrap items-center justify-between gap-3 px-4 py-3 sm:px-6 lg:px-8 xl:px-10">
             <div className="flex min-w-0 items-center gap-3">
               <button
                 type="button"
@@ -424,7 +423,7 @@ export function DashboardLayout() {
               </div>
 
               <Link
-                to="/app/profile"
+                to="/demo/profile"
                 aria-label="Open profile"
                 className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-navy-ink font-display text-sm font-bold text-cream-warm hover:bg-navy-700"
               >
@@ -458,7 +457,7 @@ export function DashboardLayout() {
           </div>
         </header>
 
-        <main className="mx-auto w-full max-w-7xl flex-1 p-4 sm:p-6">
+        <main className="mx-auto w-full max-w-[1760px] flex-1 px-4 py-5 sm:px-6 lg:px-8 xl:px-10">
           <Outlet />
         </main>
       </div>

@@ -59,7 +59,7 @@ export function SystemStatusPage() {
             <div className="flex flex-wrap items-center justify-between gap-2 py-3">
               <dt className="font-semibold text-navy-ink">Active UI Phase</dt>
               <dd>
-                <Badge tone="orange">Phase 1 — Foundation &amp; Cinematic UI</Badge>
+                <Badge tone="orange">Phase 2 — Authentication &amp; Database</Badge>
               </dd>
             </div>
             <div className="flex flex-wrap items-center justify-between gap-2 py-3">

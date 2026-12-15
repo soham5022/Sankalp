@@ -2,6 +2,19 @@
 
 All notable changes to this project will be documented in this file.
 
+## [0.3.0] — 2026-12-15 (Phase 2: Authentication and Database)
+
+### Added
+- **Supabase Auth & Session Lifecycle:** Implemented `AuthContext` (`src/context/AuthContext.tsx`), `useAuth`, email/password signup, confirmation email resend, sign-in, password reset, `/auth/callback` (`AuthCallbackPage`), `/reset-password` (`ResetPasswordPage`), `/unauthorized` (`UnauthorizedPage`), and Google OAuth client flow.
+- **Route Guards & Redirect Safety:** Added `ProtectedRoute`, `GuestOnlyRoute`, and `AdminRoute` (`src/components/auth/RouteGuards.tsx`) plus `isSafeInternalRedirect` (`src/lib/redirect.ts`) separating authenticated `/app/*` and `/admin` routes from the isolated `/demo/*` preview workspace.
+- **Database Schema, RLS & Private Storage:** Added and applied `20261215123000_phase2_auth_foundation.sql`, `20261215124500_grant_authenticated_table_privileges.sql`, and `20261215125000_harden_rls_initplan_and_trigger_grants.sql` covering `profiles`, `user_preferences`, `learning_workspaces`, `user_learning_goals`, `onboarding_status`, `user_roles`, `admin_audit_logs`, private `avatars` storage bucket, `handle_new_user` signup initialization, `complete_onboarding` RPC, `current_user_role` / `is_admin_or_owner` / `is_owner` helpers, `get_admin_foundation_summary` RPC, `provision_confirmed_owner`, transactional RLS verification suite (`supabase/tests/01_phase2_rls_security.sql`), owner provisioning script (`supabase/scripts/provision_owner.sql`), and branded email templates (`supabase/templates/`).
+- **Authenticated Workspace & Admin Foundation:** Built `AuthenticatedLayout`, `AuthenticatedDashboardPage`, `AuthenticatedLearningPage`, `AuthenticatedTasksGoalsPage`, `AuthenticatedModuleStubPage`, `RealSettingsPage`, `RealProfilePage`, `RealHelpPage`, `AdminFoundationPage`, `avatarStorage.ts`, and persisted 4-step `OnboardingPage`.
+
+### Fixed & Verified
+- Fixed `SubjectCard`/`Card` CSS grid `min-w-0` overflow on 360px mobile viewports and aligned `RealSettingsPage` preference values (`sunrise-cream`, `sunrise-warm`, `high-contrast`, `en`) with PostgreSQL check constraints.
+- Eliminated lint warnings across `AuthContext`, `AuthCallbackPage`, and `RouteGuards`, guarded PKCE code exchange against StrictMode double execution, and updated `SystemStatusPage` to Phase 2.
+- Verified `npm run typecheck`, `npm run lint` (`0` errors, `0` warnings), `npm test` (`26` tests across `5` files), `npm run build`, `npm run db:validate`, `npm run db:types` (`--remote`), live anon RLS/RPC denial (`401`/`42501`), and Playwright E2E (`1 passed` across `360px`–`1920px`).
+
 ## [0.2.0] — 2026-12-15 (Phase 1: Foundation & Cinematic UI)
 
 ### Added

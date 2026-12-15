@@ -26,7 +26,7 @@ export function SubjectDetailsPage() {
         description="Return to My Learning to view active subjects or create a custom one."
         action={
           <Link
-            to="/app/learning"
+            to="/demo/learning"
             className={buttonClassName({ variant: 'primary' })}
           >
             Go to My Learning
@@ -46,8 +46,8 @@ export function SubjectDetailsPage() {
         title={subject.title}
         subtitle={subject.description}
         breadcrumbs={[
-          { label: 'Dashboard', to: '/app' },
-          { label: 'My Learning', to: '/app/learning' },
+          { label: 'Dashboard', to: '/demo' },
+          { label: 'My Learning', to: '/demo/learning' },
           { label: subject.shortTitle },
         ]}
         badge={<Badge tone="orange">{subject.category}</Badge>}
@@ -102,7 +102,7 @@ export function SubjectDetailsPage() {
                   {mod.topics.map((topic) => (
                     <li key={topic.id}>
                       <Link
-                        to={`/app/topics/${topic.id}`}
+                        to={`/demo/topics/${topic.id}`}
                         className="flex items-center justify-between rounded-xl border border-border-warm bg-cream-warm/70 px-3 py-2 text-xs font-semibold text-navy-ink hover:border-orange-primary/40 hover:text-orange-deep"
                       >
                         <span className="truncate">{topic.title}</span>
@@ -117,7 +117,7 @@ export function SubjectDetailsPage() {
 
               <div className="border-t border-border-warm pt-3">
                 <Link
-                  to={`/app/subjects/${subject.id}/modules/${mod.id}`}
+                  to={`/demo/subjects/${subject.id}/modules/${mod.id}`}
                   className="inline-flex items-center gap-1 text-xs font-bold text-orange-deep hover:underline"
                 >
                   <span>Open Module Details</span>

@@ -28,7 +28,7 @@ export function ModuleDetailsPage() {
         description="Return to Roadmaps to choose an active subject module."
         action={
           <Link
-            to="/app/roadmaps"
+            to="/demo/roadmaps"
             className={buttonClassName({ variant: 'primary' })}
           >
             Browse Roadmaps
@@ -44,8 +44,8 @@ export function ModuleDetailsPage() {
         title={mod.title}
         subtitle={mod.description}
         breadcrumbs={[
-          { label: 'Dashboard', to: '/app' },
-          { label: subject.shortTitle, to: `/app/subjects/${subject.id}` },
+          { label: 'Dashboard', to: '/demo' },
+          { label: subject.shortTitle, to: `/demo/subjects/${subject.id}` },
           { label: `Module ${mod.order}` },
         ]}
         badge={<Badge tone="teal">{mod.topics.length} Concepts</Badge>}
@@ -94,7 +94,7 @@ export function ModuleDetailsPage() {
               </div>
 
               <Link
-                to={`/app/topics/${topic.id}`}
+                to={`/demo/topics/${topic.id}`}
                 className={buttonClassName({
                   variant: 'primary',
                   size: 'sm',

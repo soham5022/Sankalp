@@ -26,13 +26,13 @@ export function WeeklyStudyChart({
   ).day
 
   return (
-    <div className="w-full min-w-0" style={{ height }}>
+    <div className="w-full min-w-0 overflow-hidden" style={{ height }}>
       <ResponsiveContainer
         width="100%"
         height="100%"
-        minWidth={200}
-        minHeight={160}
-        initialDimension={{ width: 320, height }}
+        minWidth={0}
+        minHeight={150}
+        initialDimension={{ width: 260, height }}
       >
         <BarChart
           data={mutableData}

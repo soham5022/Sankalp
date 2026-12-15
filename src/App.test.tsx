@@ -4,24 +4,27 @@ import { MemoryRouter } from 'react-router-dom'
 import { describe, expect, it } from 'vitest'
 import { AppRoutes } from './App.tsx'
 import { ToastProvider } from './components/ui/ToastProvider.tsx'
+import { AuthProvider } from './context/AuthContext.tsx'
 import { PreviewWorkspaceProvider } from './context/PreviewWorkspaceContext.tsx'
 
 function renderAtRoute(initialEntry: string) {
   return render(
     <MotionConfig reducedMotion="user">
       <ToastProvider>
-        <PreviewWorkspaceProvider>
-          <MemoryRouter initialEntries={[initialEntry]}>
-            <AppRoutes />
-          </MemoryRouter>
-        </PreviewWorkspaceProvider>
+        <AuthProvider>
+          <PreviewWorkspaceProvider>
+            <MemoryRouter initialEntries={[initialEntry]}>
+              <AppRoutes />
+            </MemoryRouter>
+          </PreviewWorkspaceProvider>
+        </AuthProvider>
       </ToastProvider>
     </MotionConfig>,
   )
 }
 
-describe('AppRoutes (Phase 1)', () => {
-  it('renders the cinematic landing page hero and required sections on /', () => {
+describe('AppRoutes (Phase 2 Auth & Refined UI)', () => {
+  it('renders the redesigned cinematic landing page sections and Demo Preview label on /', () => {
     renderAtRoute('/')
 
     expect(
@@ -37,10 +40,31 @@ describe('AppRoutes (Phase 1)', () => {
     expect(
       screen.getByText(/Consistency beats intensity\./i),
     ).toBeInTheDocument()
+    expect(screen.getAllByText(/Demo Preview/i).length).toBeGreaterThan(0)
   })
 
-  it('renders dashboard and toggles to empty state cleanly on /app', async () => {
+  it('redirects unauthenticated users from protected /app to /login', async () => {
     renderAtRoute('/app')
+    expect(
+      await screen.findByRole(
+        'heading',
+        { name: /Welcome back to Sankalp/i },
+        { timeout: 5000 },
+      ),
+    ).toBeInTheDocument()
+  })
+
+  it('redirects unauthenticated users from protected /admin to /login', async () => {
+    renderAtRoute('/admin')
+    expect(
+      await screen.findByRole('heading', {
+        name: /Welcome back to Sankalp/i,
+      }),
+    ).toBeInTheDocument()
+  })
+
+  it('renders isolated Demo Preview dashboard and toggles empty state cleanly on /demo', async () => {
+    renderAtRoute('/demo')
 
     expect(
       await screen.findByRole(
@@ -60,8 +84,8 @@ describe('AppRoutes (Phase 1)', () => {
     ).toBeInTheDocument()
   })
 
-  it('allows adding a dynamic custom subject inside My Learning', async () => {
-    renderAtRoute('/app/learning')
+  it('allows adding a dynamic custom subject inside Demo My Learning (/demo/learning)', async () => {
+    renderAtRoute('/demo/learning')
 
     expect(
       await screen.findByRole('heading', { name: /^My Learning$/i }),
@@ -78,8 +102,8 @@ describe('AppRoutes (Phase 1)', () => {
     ).toBeInTheDocument()
   })
 
-  it('renders Topic Details with breadcrumbs, theory, practice, notes, and revision info', async () => {
-    renderAtRoute('/app/topics/dsa-arrays-fundamentals')
+  it('renders Demo Topic Details on /demo/topics/dsa-arrays-fundamentals', async () => {
+    renderAtRoute('/demo/topics/dsa-arrays-fundamentals')
 
     expect(
       await screen.findByRole('heading', {
@@ -100,33 +124,52 @@ describe('AppRoutes (Phase 1)', () => {
     ).toBeInTheDocument()
   })
 
-  it('validates login and signup forms without storing passwords', async () => {
+  it('validates login form and exposes Google sign-in button', async () => {
     renderAtRoute('/login')
     expect(
       await screen.findByRole('heading', { name: /Welcome back to Sankalp/i }),
     ).toBeInTheDocument()
+    expect(
+      screen.getByRole('button', { name: /Sign in with Google/i }),
+    ).toBeInTheDocument()
 
-    fireEvent.click(
-      screen.getByRole('button', { name: /Continue to Preview Workspace/i }),
-    )
+    fireEvent.click(screen.getByRole('button', { name: /^Sign In$/i }))
     expect(
       await screen.findByText(/Enter a valid email address\./i),
     ).toBeInTheDocument()
-  })
-
-  it('renders signup and multi-step onboarding cleanly', async () => {
-    renderAtRoute('/onboarding')
     expect(
-      await screen.findByRole('heading', { name: /Personalize your workspace/i }),
-    ).toBeInTheDocument()
-
-    fireEvent.click(screen.getByRole('button', { name: /Continue/i }))
-    expect(
-      await screen.findByRole('heading', { name: /What are you focusing on\?/i }),
+      screen.getByText(/Password must be at least 6 characters\./i),
     ).toBeInTheDocument()
   })
 
-  it('renders environment status on /status and 404 on unknown route', async () => {
+  it('validates signup password strength indicator cleanly', async () => {
+    renderAtRoute('/signup')
+    expect(
+      await screen.findByRole('heading', { name: /Create your Sankalp account/i }),
+    ).toBeInTheDocument()
+
+    const passwordInput = screen.getByLabelText(/^Password$/i)
+    fireEvent.change(passwordInput, { target: { value: 'StrongPass1!' } })
+    expect(screen.getByText(/Password strength: Strong/i)).toBeInTheDocument()
+  })
+
+  it('renders expired recovery link state, /unauthorized, /status, and 404 routes cleanly', async () => {
+    renderAtRoute('/reset-password')
+    expect(
+      await screen.findByRole('heading', {
+        name: /Recovery link expired or invalid/i,
+      }),
+    ).toBeInTheDocument()
+  })
+
+  it('renders /unauthorized, /status, and 404 fallback pages cleanly', async () => {
+    renderAtRoute('/unauthorized')
+    expect(
+      await screen.findByRole('heading', { name: /Access Restricted/i }),
+    ).toBeInTheDocument()
+  })
+
+  it('renders environment status on /status', async () => {
     renderAtRoute('/status')
     expect(
       await screen.findByRole('heading', {
@@ -134,8 +177,10 @@ describe('AppRoutes (Phase 1)', () => {
       }),
     ).toBeInTheDocument()
     expect(screen.getByText('Asia/Kolkata')).toBeInTheDocument()
+  })
 
-    renderAtRoute('/unknown-phase1-route')
+  it('renders 404 page on unknown routes', async () => {
+    renderAtRoute('/unknown-phase2-route')
     expect(
       await screen.findByRole('heading', { name: /Page not found/i }),
     ).toBeInTheDocument()

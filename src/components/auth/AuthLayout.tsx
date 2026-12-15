@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react'
 import { Link } from 'react-router-dom'
 import motivationSunriseImg from '../../assets/motivation-peak-sunrise.jpg'
+import { useAuth } from '../../hooks/useAuth.ts'
 import { SankalpLogo } from '../brand/SankalpLogo.tsx'
 import { Badge } from '../ui/Badge.tsx'
 
@@ -11,6 +12,8 @@ interface AuthLayoutProps {
 }
 
 export function AuthLayout({ title, subtitle, children }: AuthLayoutProps) {
+  const { connectionError } = useAuth()
+
   return (
     <div className="min-h-screen bg-page-bg text-navy-ink lg:grid lg:grid-cols-12">
       {/* Left Sunrise Visual Showcase */}
@@ -20,7 +23,7 @@ export function AuthLayout({ title, subtitle, children }: AuthLayoutProps) {
           alt="Warm sunrise over mountain horizon"
           className="absolute inset-0 h-full w-full object-cover"
         />
-        <div className="absolute inset-0 bg-gradient-to-b from-navy-950/70 via-navy-900/55 to-navy-950/88" />
+        <div className="absolute inset-0 bg-gradient-to-b from-navy-950/70 via-navy-900/50 to-navy-950/88" />
 
         <div className="relative z-10 p-8">
           <Link
@@ -38,8 +41,8 @@ export function AuthLayout({ title, subtitle, children }: AuthLayoutProps) {
             everything.”
           </blockquote>
           <p className="text-sm leading-relaxed text-cream-warm/85">
-            Organize college coursework, technical roadmaps, notes, and
-            revisions inside one distraction-free sunrise workspace.
+            Sign in to your private workspace to organize subjects, set daily
+            study goals, and build lasting learning habits.
           </p>
         </div>
       </div>
@@ -58,15 +61,16 @@ export function AuthLayout({ title, subtitle, children }: AuthLayoutProps) {
           </Link>
         </div>
 
-        <main className="mx-auto my-8 w-full max-w-md space-y-6">
-          <div className="rounded-2xl border border-orange-primary/25 bg-sunrise-50/75 px-4 py-3 text-xs leading-relaxed text-navy-700">
-            <strong className="font-bold text-orange-deep">
-              Phase 1 UI Preview:
-            </strong>{' '}
-            Live authentication arrives in Phase 2 via Supabase Auth. Form
-            inputs are validated cleanly in memory and passwords are never
-            stored locally.
-          </div>
+        <main className="mx-auto my-8 w-full max-w-md space-y-5">
+          {connectionError ? (
+            <div
+              role="alert"
+              className="rounded-2xl border border-rose-200 bg-rose-50 px-4 py-3 text-xs leading-relaxed text-rose-800"
+            >
+              <strong className="font-bold">Connection issue:</strong>{' '}
+              {connectionError}
+            </div>
+          ) : null}
 
           <div>
             <h1 className="font-display text-2xl font-extrabold tracking-tight text-navy-ink sm:text-3xl">
@@ -79,7 +83,7 @@ export function AuthLayout({ title, subtitle, children }: AuthLayoutProps) {
         </main>
 
         <footer className="text-center text-xs text-text-muted">
-          Sankalp · Timezone default: Asia/Kolkata
+          Sankalp · Default Timezone: Asia/Kolkata
         </footer>
       </div>
     </div>

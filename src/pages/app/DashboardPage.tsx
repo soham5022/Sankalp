@@ -138,7 +138,7 @@ export function DashboardPage() {
               </Button>
               {firstTopicId ? (
                 <Link
-                  to={`/app/topics/${firstTopicId}`}
+                  to={`/demo/topics/${firstTopicId}`}
                   className={buttonClassName({ variant: 'outline', size: 'md' })}
                 >
                   <span>Resume Topic</span>
@@ -146,7 +146,7 @@ export function DashboardPage() {
                 </Link>
               ) : (
                 <Link
-                  to="/app/roadmaps"
+                  to="/demo/roadmaps"
                   className={buttonClassName({ variant: 'outline', size: 'md' })}
                 >
                   <span>Browse Roadmaps</span>
@@ -244,7 +244,7 @@ export function DashboardPage() {
           }
           secondaryAction={
             <Link
-              to="/app/roadmaps"
+              to="/demo/roadmaps"
               className={buttonClassName({ variant: 'outline', size: 'md' })}
             >
               View Learning Paths
@@ -254,9 +254,9 @@ export function DashboardPage() {
       ) : (
         <>
           {/* Middle Row: Today's Study Plan + Mastery Ring + Weekly Study Analytics */}
-          <div className="grid gap-6 lg:grid-cols-12">
+          <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
             {/* Today's Study Plan */}
-            <Card padding="md" className="flex flex-col justify-between gap-4 lg:col-span-5">
+            <Card padding="md" className="flex min-w-0 flex-col justify-between gap-4 lg:col-span-5">
               <div>
                 <div className="flex items-center justify-between gap-2">
                   <div className="flex items-center gap-2">
@@ -266,7 +266,7 @@ export function DashboardPage() {
                     </h2>
                   </div>
                   <Link
-                    to="/app/planner"
+                    to="/demo/planner"
                     className="text-xs font-semibold text-orange-deep hover:underline"
                   >
                     Full planner →
@@ -322,7 +322,7 @@ export function DashboardPage() {
               <div className="flex flex-wrap items-center justify-between gap-2 border-t border-border-warm pt-3">
                 {firstTopicId ? (
                   <Link
-                    to={`/app/topics/${firstTopicId}`}
+                    to={`/demo/topics/${firstTopicId}`}
                     className={buttonClassName({ variant: 'primary', size: 'sm' })}
                   >
                     <span>Continue learning</span>
@@ -330,7 +330,7 @@ export function DashboardPage() {
                   </Link>
                 ) : null}
                 <Link
-                  to="/app/tasks"
+                  to="/demo/tasks"
                   className={buttonClassName({ variant: 'outline', size: 'sm' })}
                 >
                   Manage Tasks
@@ -339,8 +339,8 @@ export function DashboardPage() {
             </Card>
 
             {/* Mastery Breakdown + Weekly Study Hours Chart */}
-            <div className="grid gap-6 sm:grid-cols-2 lg:col-span-7">
-              <Card padding="md" className="flex flex-col justify-between gap-4">
+            <div className="grid min-w-0 grid-cols-1 gap-6 sm:grid-cols-2 lg:col-span-7">
+              <Card padding="md" className="flex min-w-0 flex-col justify-between gap-4">
                 <div className="flex items-center justify-between">
                   <h2 className="font-display text-lg font-bold text-navy-ink">
                     Your Progress
@@ -376,14 +376,14 @@ export function DashboardPage() {
                 </div>
 
                 <Link
-                  to="/app/analytics"
+                  to="/demo/analytics"
                   className="text-xs font-semibold text-teal-deep hover:underline"
                 >
                   View detailed study analytics →
                 </Link>
               </Card>
 
-              <Card padding="md" className="flex flex-col justify-between gap-3">
+              <Card padding="md" className="flex min-w-0 flex-col justify-between gap-3">
                 <div className="flex items-center justify-between">
                   <div>
                     <h2 className="font-display text-lg font-bold text-navy-ink">
@@ -424,7 +424,7 @@ export function DashboardPage() {
                   Add Subject
                 </Button>
                 <Link
-                  to="/app/roadmaps"
+                  to="/demo/roadmaps"
                   className={buttonClassName({ variant: 'outline', size: 'sm' })}
                 >
                   <span>View All Learning Paths</span>
@@ -441,9 +441,9 @@ export function DashboardPage() {
           </section>
 
           {/* Bottom Row: Upcoming Revisions, Active Projects, Motivational Banner */}
-          <div className="grid gap-6 lg:grid-cols-12">
+          <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
             {/* Upcoming Revision */}
-            <Card padding="md" className="space-y-4 lg:col-span-4">
+            <Card padding="md" className="min-w-0 space-y-4 lg:col-span-4">
               <div className="flex items-center justify-between">
                 <div className="flex items-center gap-2">
                   <RefreshCw className="h-4.5 w-4.5 text-teal-accent" aria-hidden="true" />
@@ -452,7 +452,7 @@ export function DashboardPage() {
                   </h2>
                 </div>
                 <Link
-                  to="/app/revision"
+                  to="/demo/revision"
                   className="text-xs font-semibold text-teal-deep hover:underline"
                 >
                   Open queue →
@@ -467,7 +467,7 @@ export function DashboardPage() {
                   >
                     <div className="min-w-0">
                       <Link
-                        to={`/app/topics/${rev.topicId}`}
+                        to={`/demo/topics/${rev.topicId}`}
                         className={`block truncate text-xs font-bold hover:text-orange-deep ${
                           rev.reviewed
                             ? 'text-text-secondary line-through'
@@ -507,7 +507,7 @@ export function DashboardPage() {
             </Card>
 
             {/* Projects */}
-            <Card padding="md" className="space-y-4 lg:col-span-4">
+            <Card padding="md" className="min-w-0 space-y-4 lg:col-span-4">
               <div className="flex items-center justify-between">
                 <div className="flex items-center gap-2">
                   <FolderGit2 className="h-4.5 w-4.5 text-orange-deep" aria-hidden="true" />
@@ -516,7 +516,7 @@ export function DashboardPage() {
                   </h2>
                 </div>
                 <Link
-                  to="/app/projects"
+                  to="/demo/projects"
                   className="text-xs font-semibold text-orange-deep hover:underline"
                 >
                   All projects →
@@ -552,7 +552,7 @@ export function DashboardPage() {
             </Card>
 
             {/* Motivational Mountain Card */}
-            <div className="relative overflow-hidden rounded-2xl border border-border-warm shadow-xs lg:col-span-4">
+            <div className="relative min-w-0 overflow-hidden rounded-2xl border border-border-warm shadow-xs lg:col-span-4">
               <img
                 src={motivationSunriseImg}
                 alt="Climber overlooking sunrise mountain horizon"

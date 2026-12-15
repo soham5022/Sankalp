@@ -1,11 +1,11 @@
-import { Eye, EyeOff, Lock, Mail, User } from 'lucide-react'
+import { CheckCircle2, Eye, EyeOff, Lock, Mail, User } from 'lucide-react'
 import { useState, type FormEvent } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { AuthLayout } from '../../components/auth/AuthLayout.tsx'
 import { Button } from '../../components/ui/Button.tsx'
 import { Card } from '../../components/ui/Card.tsx'
 import { Input } from '../../components/ui/Input.tsx'
-import { usePreviewWorkspace } from '../../hooks/usePreviewWorkspace.ts'
+import { useAuth } from '../../hooks/useAuth.ts'
 import { useToast } from '../../hooks/useToast.ts'
 
 interface SignupErrors {
@@ -16,8 +16,60 @@ interface SignupErrors {
   agreed?: string
 }
 
+function getPasswordStrength(password: string): {
+  readonly label: string
+  readonly score: number
+  readonly barClass: string
+  readonly textClass: string
+} {
+  let score = 0
+  if (password.length >= 8) score += 1
+  if (/[A-Z]/.test(password) && /[a-z]/.test(password)) score += 1
+  if (/\d/.test(password)) score += 1
+  if (/[^A-Za-z0-9]/.test(password)) score += 1
+
+  if (!password) {
+    return {
+      label: '',
+      score: 0,
+      barClass: 'bg-cream-300',
+      textClass: 'text-text-muted',
+    }
+  }
+  if (score <= 1) {
+    return {
+      label: 'Weak',
+      score: 1,
+      barClass: 'bg-rose-500',
+      textClass: 'text-rose-600',
+    }
+  }
+  if (score === 2) {
+    return {
+      label: 'Fair',
+      score: 2,
+      barClass: 'bg-amber-500',
+      textClass: 'text-amber-700',
+    }
+  }
+  if (score === 3) {
+    return {
+      label: 'Good',
+      score: 3,
+      barClass: 'bg-teal-accent',
+      textClass: 'text-teal-deep',
+    }
+  }
+  return {
+    label: 'Strong',
+    score: 4,
+    barClass: 'bg-success-green',
+    textClass: 'text-success-green',
+  }
+}
+
 export function SignupPage() {
-  const { updateProfile } = usePreviewWorkspace()
+  const { signUpWithEmail, signInWithGoogle, resendVerificationEmail } = useAuth()
   const { showToast } = useToast()
   const navigate = useNavigate()
 
@@ -27,9 +79,15 @@ export function SignupPage() {
   const [confirmPassword, setConfirmPassword] = useState('')
   const [showPassword, setShowPassword] = useState(false)
   const [agreed, setAgreed] = useState(false)
+  const [submitting, setSubmitting] = useState(false)
+  const [resending, setResending] = useState(false)
+  const [pendingVerificationEmail, setPendingVerificationEmail] = useState('')
+  const [authError, setAuthError] = useState('')
   const [errors, setErrors] = useState<SignupErrors>({})
 
-  const handleSubmit = (e: FormEvent) => {
+  const strength = getPasswordStrength(password)
+
+  const handleSubmit = async (e: FormEvent) => {
     e.preventDefault()
     const next: SignupErrors = {}
 
@@ -46,7 +104,7 @@ export function SignupPage() {
       next.confirmPassword = 'Passwords do not match.'
     }
     if (!agreed) {
-      next.agreed = 'Please acknowledge the Terms and Privacy notice.'
+      next.agreed = 'Please acknowledge the Terms and Privacy Policy.'
     }
 
     if (Object.keys(next).length > 0) {
@@ -54,14 +112,89 @@ export function SignupPage() {
       return
     }
 
-    updateProfile({ fullName: fullName.trim().split(/\s+/)[0] || fullName.trim() })
+    setErrors({})
+    setAuthError('')
+    setSubmitting(true)
+
+    const result = await signUpWithEmail({ fullName, email, password })
+    setSubmitting(false)
+
+    if (!result.ok) {
+      setAuthError(result.message ?? 'Could not create your account.')
+      return
+    }
+
+    if (result.needsEmailVerification) {
+      setPendingVerificationEmail(email.trim())
+      return
+    }
+
     showToast({
-      title: 'Proceeding to Onboarding Preview',
-      description:
-        'Live account registration activates in Phase 2. Customize your preview goals next.',
+      title: 'Account created',
+      description: 'Let’s finish setting up your personal workspace.',
       tone: 'success',
     })
-    navigate('/onboarding')
+    navigate('/onboarding', { replace: true })
+  }
+
+  const handleGoogleSignUp = async () => {
+    setAuthError('')
+    const result = await signInWithGoogle()
+    if (!result.ok) {
+      setAuthError(result.message ?? 'Google signup is unavailable right now.')
+    }
+  }
+
+  const handleResend = async () => {
+    if (!pendingVerificationEmail) return
+    setResending(true)
+    const res = await resendVerificationEmail(pendingVerificationEmail)
+    setResending(false)
+    showToast({
+      title: res.ok ? 'Verification email resent' : 'Resend failed',
+      description: res.message,
+      tone: res.ok ? 'success' : 'warning',
+    })
+  }
+
+  if (pendingVerificationEmail) {
+    return (
+      <AuthLayout
+        title="Verify your email address"
+        subtitle="One quick confirmation step before entering your workspace."
+      >
+        <Card padding="lg" className="space-y-4 text-center">
+          <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-teal-100 text-teal-deep">
+            <CheckCircle2 className="h-6 w-6" aria-hidden="true" />
+          </div>
+          <h2 className="font-display text-lg font-bold text-navy-ink">
+            Check your inbox
+          </h2>
+          <p className="text-sm leading-relaxed text-text-secondary">
+            We sent a confirmation link to{' '}
+            <strong className="text-navy-ink">{pendingVerificationEmail}</strong>.
+            Open the link in that email to activate your account and continue to
+            onboarding.
+          </p>
+          <div className="flex flex-col gap-2.5 pt-2">
+            <Button
+              variant="outline"
+              fullWidth
+              disabled={resending}
+              onClick={handleResend}
+            >
+              {resending ? 'Sending...' : 'Resend Confirmation Email'}
+            </Button>
+            <Link
+              to="/login"
+              className="text-xs font-bold text-orange-deep hover:underline"
+            >
+              Return to Login
+            </Link>
+          </div>
+        </Card>
+      </AuthLayout>
+    )
   }
 
   return (
@@ -70,6 +203,15 @@ export function SignupPage() {
       subtitle="Start organizing subjects, roadmaps, and daily study progress."
     >
       <Card padding="lg" className="space-y-5">
+        {authError ? (
+          <div
+            role="alert"
+            className="rounded-xl border border-rose-200 bg-rose-50 px-3.5 py-3 text-xs font-semibold text-rose-800"
+          >
+            {authError}
+          </div>
+        ) : null}
+
         <Button
           variant="outline"
           fullWidth
@@ -81,17 +223,9 @@ export function SignupPage() {
               />
             </svg>
           }
-          onClick={() => {
-            showToast({
-              title: 'Google signup unlocks in Phase 2',
-              description:
-                'Launching the 4-step Onboarding UI preview so you can explore setup now.',
-              tone: 'info',
-            })
-            navigate('/onboarding')
-          }}
+          onClick={handleGoogleSignUp}
         >
-          Sign up with Google (Phase 2)
+          Sign up with Google
         </Button>
 
         <div className="relative flex items-center py-1">
@@ -133,34 +267,54 @@ export function SignupPage() {
             required
           />
 
-          <Input
-            label="Password"
-            type={showPassword ? 'text' : 'password'}
-            autoComplete="new-password"
-            placeholder="At least 8 characters"
-            leftIcon={<Lock className="h-4 w-4" aria-hidden="true" />}
-            rightAction={
-              <button
-                type="button"
-                onClick={() => setShowPassword((prev) => !prev)}
-                aria-label={showPassword ? 'Hide password' : 'Show password'}
-                className="inline-flex h-7 w-7 cursor-pointer items-center justify-center rounded-md text-text-secondary hover:text-navy-ink"
-              >
-                {showPassword ? (
-                  <EyeOff className="h-4 w-4" aria-hidden="true" />
-                ) : (
-                  <Eye className="h-4 w-4" aria-hidden="true" />
-                )}
-              </button>
-            }
-            value={password}
-            onChange={(e) => {
-              setPassword(e.target.value)
-              if (errors.password) setErrors((p) => ({ ...p, password: undefined }))
-            }}
-            error={errors.password}
-            required
-          />
+          <div className="space-y-2">
+            <Input
+              label="Password"
+              type={showPassword ? 'text' : 'password'}
+              autoComplete="new-password"
+              placeholder="At least 8 characters"
+              leftIcon={<Lock className="h-4 w-4" aria-hidden="true" />}
+              rightAction={
+                <button
+                  type="button"
+                  onClick={() => setShowPassword((prev) => !prev)}
+                  aria-label={showPassword ? 'Hide password' : 'Show password'}
+                  className="inline-flex h-7 w-7 cursor-pointer items-center justify-center rounded-md text-text-secondary hover:text-navy-ink"
+                >
+                  {showPassword ? (
+                    <EyeOff className="h-4 w-4" aria-hidden="true" />
+                  ) : (
+                    <Eye className="h-4 w-4" aria-hidden="true" />
+                  )}
+                </button>
+              }
+              value={password}
+              onChange={(e) => {
+                setPassword(e.target.value)
+                if (errors.password) setErrors((p) => ({ ...p, password: undefined }))
+              }}
+              error={errors.password}
+              required
+            />
+
+            {password ? (
+              <div className="space-y-1">
+                <div className="grid grid-cols-4 gap-1.5">
+                  {[1, 2, 3, 4].map((step) => (
+                    <span
+                      key={step}
+                      className={`h-1.5 rounded-full transition-colors ${
+                        step <= strength.score ? strength.barClass : 'bg-cream-300'
+                      }`}
+                    />
+                  ))}
+                </div>
+                <p className={`text-[11px] font-semibold ${strength.textClass}`}>
+                  Password strength: {strength.label}
+                </p>
+              </div>
+            ) : null}
+          </div>
 
           <Input
             label="Confirm password"
@@ -191,15 +345,15 @@ export function SignupPage() {
                 className="mt-0.5 h-4 w-4 rounded border-border-warm accent-orange-primary"
               />
               <span>
-                I acknowledge the{' '}
+                I accept the{' '}
                 <Link to="/terms" className="font-semibold text-orange-deep underline">
                   Terms of Use
                 </Link>{' '}
                 and{' '}
                 <Link to="/privacy" className="font-semibold text-orange-deep underline">
                   Privacy Policy
-                </Link>{' '}
-                placeholders.
+                </Link>
+                .
               </span>
             </label>
             {errors.agreed ? (
@@ -209,8 +363,14 @@ export function SignupPage() {
             ) : null}
           </div>
 
-          <Button type="submit" variant="primary" size="lg" fullWidth>
-            Continue to Onboarding Preview
+          <Button
+            type="submit"
+            variant="primary"
+            size="lg"
+            fullWidth
+            disabled={submitting}
+          >
+            {submitting ? 'Creating account...' : 'Create Account'}
           </Button>
         </form>
 

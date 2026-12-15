@@ -1,24 +1,37 @@
 import { ArrowRight, Eye, EyeOff, Lock, Mail } from 'lucide-react'
 import { useState, type FormEvent } from 'react'
-import { Link, useNavigate } from 'react-router-dom'
+import { Link, useLocation, useNavigate } from 'react-router-dom'
 import { AuthLayout } from '../../components/auth/AuthLayout.tsx'
 import { Button } from '../../components/ui/Button.tsx'
 import { buttonClassName } from '../../components/ui/buttonStyles.ts'
 import { Card } from '../../components/ui/Card.tsx'
 import { Input } from '../../components/ui/Input.tsx'
+import { useAuth } from '../../hooks/useAuth.ts'
 import { useToast } from '../../hooks/useToast.ts'
+import { isSafeInternalRedirect } from '../../lib/redirect.ts'
 
 export function LoginPage() {
+  const { signInWithEmail, signInWithGoogle, resendVerificationEmail } = useAuth()
   const { showToast } = useToast()
   const navigate = useNavigate()
+  const location = useLocation()
 
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
-  const [rememberMe, setRememberMe] = useState(true)
   const [showPassword, setShowPassword] = useState(false)
-  const [errors, setErrors] = useState<{ email?: string; password?: string }>({})
+  const [submitting, setSubmitting] = useState(false)
+  const [resending, setResending] = useState(false)
+  const [needsVerification, setNeedsVerification] = useState(false)
+  const [authError, setAuthError] = useState('')
+  const [fieldErrors, setFieldErrors] = useState<{
+    email?: string
+    password?: string
+  }>({})
 
-  const handleSubmit = (e: FormEvent) => {
+  const rawFrom = (location.state as { from?: unknown } | null)?.from
+  const redirectTarget = isSafeInternalRedirect(rawFrom) ? rawFrom : '/app'
+
+  const handleSubmit = async (e: FormEvent) => {
     e.preventDefault()
     const nextErrors: { email?: string; password?: string } = {}
     if (!email.trim().includes('@')) {
@@ -29,26 +42,77 @@ export function LoginPage() {
     }
 
     if (Object.keys(nextErrors).length > 0) {
-      setErrors(nextErrors)
+      setFieldErrors(nextErrors)
       return
     }
 
-    setErrors({})
+    setFieldErrors({})
+    setAuthError('')
+    setNeedsVerification(false)
+    setSubmitting(true)
+
+    const result = await signInWithEmail({ email, password })
+    setSubmitting(false)
+
+    if (!result.ok) {
+      setAuthError(result.message ?? 'Unable to sign in. Check your credentials.')
+      setNeedsVerification(Boolean(result.needsEmailVerification))
+      return
+    }
+
     showToast({
-      title: 'Live login connects in Phase 2',
-      description:
-        'Opening the interactive Phase 1 dashboard preview without storing credentials.',
-      tone: 'info',
+      title: 'Signed in to Sankalp',
+      description: 'Welcome back to your learning workspace.',
+      tone: 'success',
     })
-    navigate('/app')
+    navigate(redirectTarget, { replace: true })
+  }
+
+  const handleGoogleSignIn = async () => {
+    setAuthError('')
+    const result = await signInWithGoogle()
+    if (!result.ok) {
+      setAuthError(result.message ?? 'Google sign-in is unavailable right now.')
+    }
+  }
+
+  const handleResendVerification = async () => {
+    if (!email.trim().includes('@')) return
+    setResending(true)
+    const res = await resendVerificationEmail(email)
+    setResending(false)
+    showToast({
+      title: res.ok ? 'Confirmation email sent' : 'Could not resend email',
+      description: res.message,
+      tone: res.ok ? 'success' : 'warning',
+    })
   }
 
   return (
     <AuthLayout
       title="Welcome back to Sankalp"
-      subtitle="Sign in to continue your study streak and daily plan."
+      subtitle="Sign in to continue your study streak and daily goals."
     >
       <Card padding="lg" className="space-y-5">
+        {authError ? (
+          <div
+            role="alert"
+            className="space-y-2 rounded-xl border border-rose-200 bg-rose-50 px-3.5 py-3 text-xs text-rose-800"
+          >
+            <p className="font-semibold">{authError}</p>
+            {needsVerification ? (
+              <Button
+                variant="outline"
+                size="sm"
+                disabled={resending}
+                onClick={handleResendVerification}
+              >
+                {resending ? 'Sending...' : 'Resend confirmation email'}
+              </Button>
+            ) : null}
+          </div>
+        ) : null}
+
         <Button
           variant="outline"
           fullWidth
@@ -60,16 +124,9 @@ export function LoginPage() {
               />
             </svg>
           }
-          onClick={() =>
-            showToast({
-              title: 'Google OAuth arrives in Phase 2',
-              description:
-                'Supabase Auth Google sign-in will connect in Phase 2. Use Dashboard Preview below to explore the app now.',
-              tone: 'info',
-            })
-          }
+          onClick={handleGoogleSignIn}
         >
-          Sign in with Google (Phase 2)
+          Sign in with Google
         </Button>
 
         <div className="relative flex items-center py-1">
@@ -90,9 +147,11 @@ export function LoginPage() {
             value={email}
             onChange={(e) => {
               setEmail(e.target.value)
-              if (errors.email) setErrors((prev) => ({ ...prev, email: undefined }))
+              if (fieldErrors.email) {
+                setFieldErrors((prev) => ({ ...prev, email: undefined }))
+              }
             }}
-            error={errors.email}
+            error={fieldErrors.email}
             required
           />
 
@@ -119,25 +178,18 @@ export function LoginPage() {
             value={password}
             onChange={(e) => {
               setPassword(e.target.value)
-              if (errors.password) {
-                setErrors((prev) => ({ ...prev, password: undefined }))
+              if (fieldErrors.password) {
+                setFieldErrors((prev) => ({ ...prev, password: undefined }))
               }
             }}
-            error={errors.password}
+            error={fieldErrors.password}
             required
           />
 
           <div className="flex items-center justify-between gap-2 text-xs">
-            <label className="inline-flex cursor-pointer items-center gap-2 font-medium text-navy-700">
-              <input
-                type="checkbox"
-                checked={rememberMe}
-                onChange={(e) => setRememberMe(e.target.checked)}
-                className="h-4 w-4 rounded border-border-warm accent-orange-primary"
-              />
-              <span>Remember me</span>
-            </label>
-
+            <span className="text-text-secondary">
+              Session stays active across browser refreshes
+            </span>
             <Link
               to="/forgot-password"
               className="font-semibold text-orange-deep hover:underline"
@@ -146,8 +198,14 @@ export function LoginPage() {
             </Link>
           </div>
 
-          <Button type="submit" variant="primary" size="lg" fullWidth>
-            Continue to Preview Workspace
+          <Button
+            type="submit"
+            variant="primary"
+            size="lg"
+            fullWidth
+            disabled={submitting}
+          >
+            {submitting ? 'Signing in...' : 'Sign In'}
           </Button>
         </form>
 
@@ -161,10 +219,10 @@ export function LoginPage() {
 
       <div className="text-center">
         <Link
-          to="/app"
+          to="/demo"
           className={buttonClassName({ variant: 'ghost', size: 'sm' })}
         >
-          <span>Skip directly to Interactive Dashboard Preview</span>
+          <span>Explore Public Demo Preview</span>
           <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
         </Link>
       </div>

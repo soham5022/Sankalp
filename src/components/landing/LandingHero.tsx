@@ -7,10 +7,11 @@ import {
   Layers,
   Play,
   RefreshCw,
-  Sparkles,
+  Sunrise,
   Target,
 } from 'lucide-react'
-import { motion } from 'motion/react'
+import { motion, useScroll, useTransform } from 'motion/react'
+import { useRef } from 'react'
 import { Link } from 'react-router-dom'
 import dashboardSunriseImg from '../../assets/dashboard-sunrise-banner.jpg'
 import heroSunriseImg from '../../assets/hero-sunrise-landscape.jpg'
@@ -19,64 +20,79 @@ import { Badge } from '../ui/Badge.tsx'
 import { buttonClassName } from '../ui/buttonStyles.ts'
 import { ProgressBar } from '../ui/ProgressBar.tsx'
 
-const HERO_STRIP = [
-  { label: 'Personal Progress Tracking', icon: BarChart3, color: 'text-orange-deep' },
-  { label: 'Roadmaps', icon: Layers, color: 'text-teal-accent' },
-  { label: 'Revision', icon: RefreshCw, color: 'text-teal-deep' },
-  { label: 'Quizzes', icon: CheckCircle2, color: 'text-orange-primary' },
-  { label: 'Notes', icon: BookMarked, color: 'text-navy-ink' },
+const HERO_CAPABILITIES = [
+  { label: 'Progress Tracking', icon: BarChart3, color: 'text-orange-deep' },
+  { label: 'Learning Roadmaps', icon: Layers, color: 'text-teal-deep' },
+  { label: 'Study Planner', icon: Target, color: 'text-orange-primary' },
+  { label: 'Practice & Revision', icon: RefreshCw, color: 'text-teal-accent' },
+  { label: 'Notes & Projects', icon: BookMarked, color: 'text-navy-ink' },
 ] as const
 
-const MINI_SUBJECTS = [
+const PREVIEW_SUBJECTS = [
   { name: 'DSA', done: '8 / 20', pct: 40, bar: 'bg-orange-primary' },
   { name: 'System Design', done: '5 / 20', pct: 25, bar: 'bg-teal-accent' },
   { name: 'SQL', done: '12 / 20', pct: 60, bar: 'bg-success-green' },
   { name: 'APIs', done: '10 / 20', pct: 50, bar: 'bg-sunrise-gold' },
 ] as const
 
+const MINI_BARS = [44, 68, 48, 86, 65, 100, 78] as const
+
 export function LandingHero() {
+  const heroRef = useRef<HTMLElement>(null)
+  const { scrollYProgress } = useScroll({
+    target: heroRef,
+    offset: ['start start', 'end start'],
+  })
+  const bgY = useTransform(scrollYProgress, [0, 1], ['0%', '10%'])
+
   return (
     <section
+      ref={heroRef}
       id="hero"
-      className="relative overflow-hidden border-b border-border-warm bg-page-bg pt-8 pb-12 sm:pt-12 lg:pt-14 lg:pb-16"
+      className="relative overflow-hidden border-b border-border-warm bg-page-bg pt-6 pb-8 sm:pt-10 sm:pb-10 lg:pt-12 lg:pb-12"
     >
-      {/* Layered sunrise mountain landscape background */}
-      <div className="pointer-events-none absolute inset-0 overflow-hidden" aria-hidden="true">
+      {/* Immersive sunrise mountain backdrop with clear warm visibility */}
+      <motion.div
+        style={{ y: bgY }}
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-0 overflow-hidden"
+      >
         <img
           src={heroSunriseImg}
           alt=""
-          decoding="async"
-          className="h-full w-full object-cover object-center opacity-50 sm:opacity-65"
+          className="h-[112%] w-full object-cover object-center opacity-90"
         />
-        <div className="absolute inset-0 bg-gradient-to-r from-page-bg via-page-bg/88 to-page-bg/45" />
-        <div className="absolute inset-x-0 top-0 h-28 bg-gradient-to-b from-page-bg to-transparent" />
-        <div className="absolute inset-x-0 bottom-0 h-32 bg-gradient-to-t from-page-bg via-page-bg/75 to-transparent" />
-      </div>
+        <div className="absolute inset-0 bg-gradient-to-r from-page-bg/95 via-page-bg/75 to-page-bg/18" />
+        <div className="absolute inset-x-0 top-0 h-20 bg-gradient-to-b from-page-bg/85 to-transparent" />
+        <div className="absolute inset-x-0 bottom-0 h-24 bg-gradient-to-t from-page-bg via-page-bg/75 to-transparent" />
+      </motion.div>
 
-      <div className="relative mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-        <div className="grid items-center gap-10 lg:grid-cols-12 lg:gap-8">
+      <div className="relative mx-auto w-full max-w-[1760px] px-5 sm:px-8 lg:px-12 xl:px-16">
+        <div className="grid items-center gap-8 lg:grid-cols-12 lg:gap-10 xl:gap-12">
+          {/* Left Hero Story & Actions */}
           <motion.div
-            initial={{ opacity: 0, y: 16 }}
+            initial={{ opacity: 0, y: 12 }}
             animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.45, ease: 'easeOut' }}
-            className="lg:col-span-6"
+            transition={{ duration: 0.25, ease: 'easeOut' }}
+            className="min-w-0 lg:col-span-5"
           >
-            <Badge tone="orange" className="mb-4">
-              <Sparkles className="h-3.5 w-3.5" aria-hidden="true" />
-              <span>Personal Learning Operating System · Phase 1 UI Preview</span>
+            <Badge tone="orange" className="mb-4 px-3 py-1 text-xs">
+              <Sunrise className="h-3.5 w-3.5" aria-hidden="true" />
+              <span>Sankalp · Personal Learning Workspace</span>
             </Badge>
 
-            <h1 className="font-display text-3xl leading-[1.12] font-extrabold tracking-tight text-navy-ink sm:text-5xl lg:text-[3.25rem]">
+            <h1 className="font-display text-[clamp(2.2rem,4vw,4.15rem)] leading-[1.08] font-extrabold tracking-tight text-navy-ink">
               Every great journey begins with a{' '}
               <span className="text-orange-deep">Sankalp.</span>
             </h1>
 
-            <p className="mt-5 max-w-xl text-base leading-relaxed text-navy-700 sm:text-lg">
-              Organize your learning, master new skills, track your progress and
-              become better every day.
+            <p className="mt-4 max-w-xl text-base leading-relaxed text-navy-700 sm:text-lg">
+              Organize your college subjects, skills, and exams in one calm
+              place—track daily study goals, revise at the right time, and grow
+              every day.
             </p>
 
-            <div className="mt-7 flex flex-wrap items-center gap-3.5">
+            <div className="mt-6 flex flex-wrap items-center gap-3.5">
               <Link
                 to="/signup"
                 className={buttonClassName({ variant: 'primary', size: 'lg' })}
@@ -84,55 +100,64 @@ export function LandingHero() {
                 <Play className="h-4 w-4 fill-current" aria-hidden="true" />
                 <span>Start Your Journey</span>
               </Link>
-              <Link
-                to="/app"
+              <a
+                href="#features"
                 className={buttonClassName({ variant: 'outline', size: 'lg' })}
               >
                 <span>Explore Sankalp</span>
                 <ArrowRight className="h-4 w-4" aria-hidden="true" />
-              </Link>
+              </a>
             </div>
 
-            <p className="mt-4 text-xs font-medium text-text-secondary">
-              Built for college coursework, technical mastery, competitive exams,
-              projects, and daily consistency.
-            </p>
+            <div className="mt-5 flex flex-wrap items-center gap-x-5 gap-y-2 text-xs font-semibold text-navy-700">
+              <span className="inline-flex items-center gap-1.5">
+                <CheckCircle2 className="h-4 w-4 text-teal-deep" aria-hidden="true" />
+                College &amp; exam friendly
+              </span>
+              <span className="inline-flex items-center gap-1.5">
+                <CheckCircle2 className="h-4 w-4 text-teal-deep" aria-hidden="true" />
+                Custom subjects &amp; roadmaps
+              </span>
+              <span className="inline-flex items-center gap-1.5">
+                <CheckCircle2 className="h-4 w-4 text-teal-deep" aria-hidden="true" />
+                Built for calm daily focus
+              </span>
+            </div>
           </motion.div>
 
-          {/* Realistic framed dashboard preview matching the actual implemented dashboard */}
+          {/* Right Detailed Floating Dashboard Preview */}
           <motion.div
-            initial={{ opacity: 0, y: 20 }}
+            initial={{ opacity: 0, y: 14 }}
             animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.55, delay: 0.08, ease: 'easeOut' }}
-            className="lg:col-span-6"
+            transition={{ duration: 0.3, ease: 'easeOut' }}
+            className="min-w-0 lg:col-span-7"
           >
-            <div className="overflow-hidden rounded-3xl border-2 border-navy-ink/15 bg-card-bg shadow-2xl">
-              {/* Frame top bar */}
-              <div className="flex items-center justify-between border-b border-border-warm bg-cream-warm px-4 py-2.5">
+            <div className="overflow-hidden rounded-3xl border-2 border-navy-ink/12 bg-card-bg shadow-[0_24px_60px_-15px_rgba(16,28,53,0.22)] transition-transform duration-300 hover:-translate-y-1">
+              <div className="flex items-center justify-between border-b border-border-warm bg-cream-warm px-4 py-2.5 sm:px-5">
                 <div className="flex items-center gap-1.5" aria-hidden="true">
-                  <span className="h-2.5 w-2.5 rounded-full bg-orange-primary/70" />
+                  <span className="h-2.5 w-2.5 rounded-full bg-orange-primary/80" />
                   <span className="h-2.5 w-2.5 rounded-full bg-sunrise-gold" />
-                  <span className="h-2.5 w-2.5 rounded-full bg-teal-accent/70" />
+                  <span className="h-2.5 w-2.5 rounded-full bg-teal-accent/80" />
                 </div>
-                <span className="text-[11px] font-semibold tracking-wide text-text-secondary">
-                  Sankalp Workspace · Illustrative Preview
+                <span className="rounded-full bg-card-bg px-3 py-0.5 text-[11px] font-bold text-text-secondary border border-border-warm">
+                  Demo Preview
                 </span>
                 <Link
-                  to="/app"
-                  className="text-[11px] font-bold text-orange-deep hover:underline"
+                  to="/demo"
+                  className="text-xs font-bold text-orange-deep hover:underline"
                 >
                   Open App →
                 </Link>
               </div>
 
-              {/* Miniature matching dashboard layout */}
-              <div className="grid bg-page-bg sm:grid-cols-12">
+              <div className="grid bg-page-bg md:grid-cols-12">
+                {/* Preview Sidebar */}
                 <aside
-                  aria-label="Preview sidebar summary"
-                  className="hidden border-r border-border-warm bg-cream-warm/90 p-3 sm:col-span-3 sm:block"
+                  aria-label="Dashboard preview sidebar"
+                  className="hidden border-r border-border-warm bg-card-bg p-3.5 md:col-span-3 md:block"
                 >
                   <SankalpLogo variant="compact" size="sm" />
-                  <div className="mt-4 space-y-1 text-[11px] font-semibold">
+                  <div className="mt-4 space-y-1 text-xs font-semibold">
                     {[
                       'Dashboard',
                       'My Learning',
@@ -141,14 +166,14 @@ export function LandingHero() {
                       'Tasks & Goals',
                       'Revision',
                       'Projects',
+                      'Notes',
                     ].map((label, idx) => (
                       <div
                         key={label}
-                        className={`rounded-lg px-2.5 py-1.5 ${
-                          idx === 0
-                            ? 'bg-sunrise-100 text-orange-deep'
-                            : 'text-text-secondary'
-                        }`}
+                        className={`rounded-lg px-2.5 py-1.5 ${idx === 0
+                          ? 'bg-sunrise-100 text-orange-deep'
+                          : 'text-text-secondary'
+                          }`}
                       >
                         {label}
                       </div>
@@ -156,90 +181,104 @@ export function LandingHero() {
                   </div>
                 </aside>
 
-                <div className="space-y-3 p-3.5 sm:col-span-9 sm:p-4">
-                  <div className="flex items-center justify-between gap-2">
+                {/* Preview Workspace Body */}
+                <div className="space-y-3 p-4 sm:p-5 md:col-span-9">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
                     <div>
-                      <p className="font-display text-sm font-bold text-navy-ink">
-                        Good morning, Soham
+                      <p className="font-display text-sm font-extrabold text-navy-ink sm:text-base">
+                        Good morning, Aarav
                       </p>
                       <p className="text-[11px] text-text-secondary">
-                        Stay consistent and move closer to your goals.
+                        Stay consistent and move one step closer to your goals.
                       </p>
                     </div>
-                    <Badge tone="teal" className="text-[10px]">
-                      IST · Sample
+                    <Badge tone="orange" className="text-[10px]">
+                      Demo Preview
                     </Badge>
                   </div>
 
-                  {/* Mini Sunrise Hero Card + Metrics */}
-                  <div className="grid gap-2.5 sm:grid-cols-12">
-                    <div className="relative overflow-hidden rounded-2xl border border-border-warm bg-cream-warm p-3 sm:col-span-7">
+                  {/* Hero Card + KPI Trio */}
+                  <div className="grid gap-3 sm:grid-cols-12">
+                    <div className="relative overflow-hidden rounded-2xl border border-border-warm bg-cream-warm p-4 sm:col-span-7">
                       <img
                         src={dashboardSunriseImg}
                         alt=""
                         aria-hidden="true"
-                        className="pointer-events-none absolute inset-0 h-full w-full object-cover object-right opacity-65"
+                        className="pointer-events-none absolute inset-0 h-full w-full object-cover object-right opacity-80"
                       />
-                      <div className="relative max-w-[75%]">
-                        <p className="text-[10px] font-bold tracking-wider text-orange-deep uppercase">
-                          Sankalp Focus
+                      <div className="relative max-w-[78%] space-y-1.5">
+                        <p className="text-[10px] font-extrabold tracking-wider text-orange-deep uppercase">
+                          Today’s Focus
                         </p>
-                        <p className="mt-1 text-xs leading-snug font-semibold text-navy-ink">
-                          Your personal learning space to master skills &amp; build projects.
+                        <p className="font-display text-sm leading-snug font-bold text-navy-ink">
+                          Pick up your study streak with a 45m focus block.
                         </p>
-                        <span className="mt-2.5 inline-flex items-center gap-1 rounded-lg bg-orange-primary px-2.5 py-1 text-[10px] font-bold text-white">
+                        <span className="mt-1 inline-flex items-center gap-1 rounded-lg bg-orange-primary px-3 py-1.5 text-[11px] font-bold text-white shadow-2xs">
                           Start Study Session
                         </span>
                       </div>
                     </div>
 
-                    <div className="grid grid-cols-2 gap-2 sm:col-span-5">
-                      <div className="rounded-xl border border-border-warm bg-card-bg p-2.5">
+                    <div className="grid grid-cols-2 gap-2.5 sm:col-span-5">
+                      <div className="rounded-xl border border-border-warm bg-card-bg p-3">
                         <div className="flex items-center gap-1 text-[10px] font-semibold text-text-secondary">
-                          <Target className="h-3 w-3 text-orange-primary" aria-hidden="true" />
-                          <span>Daily goal</span>
+                          <Target className="h-3.5 w-3.5 text-orange-primary" aria-hidden="true" />
+                          <span>Daily Goal</span>
                         </div>
-                        <p className="mt-1 font-display text-xs font-extrabold text-navy-ink">
+                        <p className="mt-1 font-display text-sm font-extrabold text-navy-ink">
                           2h 15m / 3h
                         </p>
                         <div className="mt-1.5">
                           <ProgressBar value={75} height="sm" />
                         </div>
                       </div>
-                      <div className="rounded-xl border border-border-warm bg-card-bg p-2.5">
+                      <div className="rounded-xl border border-border-warm bg-card-bg p-3">
                         <div className="flex items-center gap-1 text-[10px] font-semibold text-text-secondary">
-                          <Flame className="h-3 w-3 text-orange-deep" aria-hidden="true" />
+                          <Flame className="h-3.5 w-3.5 text-orange-deep" aria-hidden="true" />
                           <span>Streak</span>
                         </div>
-                        <p className="mt-1 font-display text-xs font-extrabold text-navy-ink">
+                        <p className="mt-1 font-display text-sm font-extrabold text-navy-ink">
                           7 days
                         </p>
-                        <p className="text-[10px] text-teal-deep">Sample data</p>
+                        <p className="text-[10px] font-semibold text-teal-deep">
+                          Consistent
+                        </p>
                       </div>
-                      <div className="col-span-2 rounded-xl border border-border-warm bg-card-bg p-2.5">
-                        <div className="flex items-center justify-between text-[10px] font-semibold text-text-secondary">
-                          <span>Overall Mastery</span>
-                          <span className="font-bold text-navy-ink">59 / 140</span>
+                      <div className="col-span-2 flex items-center justify-between gap-3 rounded-xl border border-border-warm bg-card-bg px-3 py-2.5">
+                        <div>
+                          <p className="text-[10px] font-semibold text-text-secondary">
+                            Weekly Study Rhythm
+                          </p>
+                          <p className="font-display text-xs font-extrabold text-navy-ink">
+                            22.7 hrs this week
+                          </p>
                         </div>
-                        <div className="mt-1.5">
-                          <ProgressBar value={42} tone="teal" height="sm" />
+                        <div className="flex h-8 items-end gap-1" aria-hidden="true">
+                          {MINI_BARS.map((pct, idx) => (
+                            <span
+                              key={idx}
+                              className={`w-2 rounded-t-sm ${idx === 5 ? 'bg-orange-primary' : 'bg-sunrise-gold'
+                                }`}
+                              style={{ height: `${pct}%` }}
+                            />
+                          ))}
                         </div>
                       </div>
                     </div>
                   </div>
 
-                  {/* Mini Subject Cards */}
-                  <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
-                    {MINI_SUBJECTS.map((subj) => (
+                  {/* Subject Cards Row */}
+                  <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-4">
+                    {PREVIEW_SUBJECTS.map((subj) => (
                       <div
                         key={subj.name}
-                        className="rounded-xl border border-border-warm bg-card-bg p-2.5"
+                        className="rounded-xl border border-border-warm bg-card-bg p-3"
                       >
-                        <p className="truncate text-[11px] font-bold text-navy-ink">
+                        <p className="truncate text-xs font-bold text-navy-ink">
                           {subj.name}
                         </p>
-                        <p className="text-[10px] text-text-secondary">{subj.done}</p>
-                        <div className="mt-1.5 h-1.5 w-full overflow-hidden rounded-full bg-cream-300">
+                        <p className="text-[11px] text-text-secondary">{subj.done}</p>
+                        <div className="mt-2 h-1.5 w-full overflow-hidden rounded-full bg-cream-300">
                           <div
                             className={`h-full rounded-full ${subj.bar}`}
                             style={{ width: `${subj.pct}%` }}
@@ -254,10 +293,10 @@ export function LandingHero() {
           </motion.div>
         </div>
 
-        {/* Highlight feature strip */}
-        <div className="mt-10 rounded-2xl border border-border-warm bg-card-bg/95 p-3 shadow-xs backdrop-blur-xs">
+        {/* Compact Capability Strip */}
+        <div className="mt-7 rounded-2xl border border-border-warm bg-card-bg/95 p-2.5 shadow-xs">
           <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-5">
-            {HERO_STRIP.map((item) => {
+            {HERO_CAPABILITIES.map((item) => {
               const Icon = item.icon
               return (
                 <div

@@ -80,7 +80,7 @@ export function RevisionCenterPage() {
                   </span>
                 </div>
                 <Link
-                  to={`/app/topics/${item.topicId}`}
+                  to={`/demo/topics/${item.topicId}`}
                   className="mt-2 block font-display text-base font-bold text-navy-ink hover:text-orange-deep"
                 >
                   {item.topicTitle}
@@ -90,7 +90,7 @@ export function RevisionCenterPage() {
 
               <div className="flex items-center gap-2.5">
                 <Link
-                  to={`/app/topics/${item.topicId}`}
+                  to={`/demo/topics/${item.topicId}`}
                   className="rounded-xl border border-border-warm bg-cream-warm px-3.5 py-2 text-xs font-semibold text-navy-ink hover:border-orange-primary/35"
                 >
                   Review Notes

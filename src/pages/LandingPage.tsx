@@ -1,7 +1,10 @@
+import { LandingClosingSection } from '../components/landing/LandingClosingSection.tsx'
+import { LandingFeaturesBento } from '../components/landing/LandingFeaturesBento.tsx'
+import { LandingFocusMindsetSection } from '../components/landing/LandingFocusMindsetSection.tsx'
 import { LandingHero } from '../components/landing/LandingHero.tsx'
+import { LandingJourneySection } from '../components/landing/LandingJourneySection.tsx'
 import { LandingNavbar } from '../components/landing/LandingNavbar.tsx'
-import { LandingPathwaysAndClosing } from '../components/landing/LandingPathwaysAndClosing.tsx'
-import { LandingShowcaseSections } from '../components/landing/LandingShowcaseSections.tsx'
+import { LandingPathsSection } from '../components/landing/LandingPathsSection.tsx'
 
 export function LandingPage() {
   return (
@@ -9,8 +12,11 @@ export function LandingPage() {
       <LandingNavbar />
       <main>
         <LandingHero />
-        <LandingShowcaseSections />
-        <LandingPathwaysAndClosing />
+        <LandingFeaturesBento />
+        <LandingJourneySection />
+        <LandingPathsSection />
+        <LandingFocusMindsetSection />
+        <LandingClosingSection />
       </main>
     </div>
   )

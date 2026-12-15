@@ -1,22 +1,32 @@
-import { ArrowLeft, ArrowRight, Check, Sparkles } from 'lucide-react'
-import { useState } from 'react'
-import { Link, useNavigate } from 'react-router-dom'
+import { ArrowLeft, ArrowRight, Camera, Check, Sparkles } from 'lucide-react'
+import { useState, type ChangeEvent } from 'react'
+import { Link, Navigate, useNavigate } from 'react-router-dom'
 import { SankalpLogo } from '../../components/brand/SankalpLogo.tsx'
 import { Badge } from '../../components/ui/Badge.tsx'
 import { Button } from '../../components/ui/Button.tsx'
 import { Card } from '../../components/ui/Card.tsx'
 import { Input } from '../../components/ui/Input.tsx'
 import { ProgressBar } from '../../components/ui/ProgressBar.tsx'
-import { STARTER_SUBJECTS } from '../../data/previewData.ts'
-import { usePreviewWorkspace } from '../../hooks/usePreviewWorkspace.ts'
+import { Select } from '../../components/ui/Select.tsx'
+import { useAuth } from '../../hooks/useAuth.ts'
 import { useToast } from '../../hooks/useToast.ts'
+import { uploadUserAvatar } from '../../lib/avatarStorage.ts'
+import { getSupabaseClient } from '../../lib/supabase.ts'
 
-const GOAL_OPTIONS = [
+const PURPOSE_OPTIONS = [
   'College studies',
   'Placement preparation',
   'Technical skills',
+  'Competitive examinations',
   'Personal development',
-  'Custom learning',
+] as const
+
+const WORKSPACE_TYPES = [
+  { value: 'personal', label: 'Personal Learning' },
+  { value: 'college', label: 'College / Semester Studies' },
+  { value: 'exam', label: 'Competitive Examination Prep' },
+  { value: 'skills', label: 'Technical Skills' },
+  { value: 'custom', label: 'Custom Path' },
 ] as const
 
 const DURATION_OPTIONS = [
@@ -27,60 +37,124 @@ const DURATION_OPTIONS = [
 ] as const
 
 export function OnboardingPage() {
-  const { profile, updateProfile, addSubject } = usePreviewWorkspace()
+  const {
+    user,
+    profile,
+    avatarUrl,
+    preferences,
+    onboardingStatus,
+    refreshUserData,
+    signOut,
+  } = useAuth()
   const { showToast } = useToast()
   const navigate = useNavigate()
+  const supabase = getSupabaseClient()
 
-  const [step, setStep] = useState(1)
-  const [name, setName] = useState(profile.fullName)
-  const [rhythm, setRhythm] = useState(profile.preferredFocus)
-  const [selectedGoals, setSelectedGoals] = useState<string[]>([
-    'Technical skills',
-    'College studies',
-  ])
-  const [selectedPaths, setSelectedPaths] = useState<string[]>(['dsa', 'sql'])
-  const [customSubjectTitle, setCustomSubjectTitle] = useState('')
-  const [dailyMinutes, setDailyMinutes] = useState<number>(
-    profile.dailyGoalMinutes,
-  )
+  const [stepOverride, setStep] = useState<number | null>(null)
+  const [fullNameDraft, setFullName] = useState<string | null>(null)
+  const [purposesDraft, setSelectedPurposes] = useState<string[] | null>(null)
+  const [workspaceName, setWorkspaceName] = useState<string>('My Learning Workspace')
+  const [workspaceType, setWorkspaceType] = useState<string>('personal')
+  const [dailyMinutesDraft, setDailyMinutes] = useState<number | null>(null)
+  const [uploadingAvatar, setUploadingAvatar] = useState(false)
+  const [saving, setSaving] = useState(false)
 
-  const toggleGoal = (goal: string) => {
-    setSelectedGoals((prev) =>
-      prev.includes(goal) ? prev.filter((g) => g !== goal) : [...prev, goal],
-    )
+  const step = stepOverride ?? onboardingStatus?.current_step ?? 1
+  const fullName = fullNameDraft ?? profile?.full_name ?? ''
+  const selectedPurposes =
+    purposesDraft ??
+    (onboardingStatus?.selected_purposes?.length
+      ? onboardingStatus.selected_purposes
+      : ['Technical skills'])
+  const dailyMinutes =
+    dailyMinutesDraft ?? preferences?.daily_study_goal_minutes ?? 60
+
+  if (onboardingStatus?.completed) {
+    return <Navigate to="/app" replace />
   }
 
-  const togglePath = (id: string) => {
-    setSelectedPaths((prev) =>
-      prev.includes(id) ? prev.filter((p) => p !== id) : [...prev, id],
-    )
-  }
-
-  const finishOnboarding = (skipped = false) => {
-    updateProfile({
-      fullName: name.trim() || profile.fullName,
-      preferredFocus: rhythm.trim() || profile.preferredFocus,
-      goals: selectedGoals.length > 0 ? selectedGoals : profile.goals,
-      dailyGoalMinutes: dailyMinutes,
-    })
-
-    if (!skipped && customSubjectTitle.trim().length >= 2) {
-      addSubject({
-        title: customSubjectTitle.trim(),
-        category: 'Custom',
-        description: 'Added during Phase 1 onboarding setup.',
-        totalConcepts: 15,
-        accent: 'teal',
+  const persistProgress = async (nextStep: number, purposes: string[]) => {
+    if (!supabase || !user) return
+    await supabase
+      .from('onboarding_status')
+      .update({
+        current_step: nextStep,
+        selected_purposes: purposes,
       })
-    }
+      .eq('user_id', user.id)
+  }
 
+  const togglePurpose = (purpose: string) => {
+    setSelectedPurposes((prev) => {
+      const base =
+        prev ??
+        (onboardingStatus?.selected_purposes?.length
+          ? onboardingStatus.selected_purposes
+          : ['Technical skills'])
+      return base.includes(purpose)
+        ? base.filter((item) => item !== purpose)
+        : [...base, purpose]
+    })
+  }
+
+  const handleAvatarUpload = async (e: ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0]
+    if (!file || !user) return
+    setUploadingAvatar(true)
+    const res = await uploadUserAvatar(user.id, file)
+    setUploadingAvatar(false)
+
+    if (!res.ok) {
+      showToast({
+        title: 'Avatar upload failed',
+        description: res.error,
+        tone: 'warning',
+      })
+      return
+    }
+    await refreshUserData()
     showToast({
-      title: skipped ? 'Skipped to Workspace Preview' : 'Workspace Personalized (Preview)',
-      description:
-        'Your preview preferences are active for this session. Live persistence unlocks in Phase 2.',
+      title: 'Profile picture saved',
+      description: 'Stored privately in your Sankalp account.',
       tone: 'success',
     })
-    navigate('/app')
+  }
+
+  const goToStep = async (nextStep: number) => {
+    setStep(nextStep)
+    await persistProgress(nextStep, selectedPurposes)
+  }
+
+  const handleComplete = async (skipped = false) => {
+    if (!supabase || !user) return
+    setSaving(true)
+
+    const { error } = await supabase.rpc('complete_onboarding', {
+      p_full_name: fullName.trim() || undefined,
+      p_purposes: skipped ? [] : selectedPurposes,
+      p_workspace_name: workspaceName.trim() || 'My Learning Workspace',
+      p_workspace_type: workspaceType,
+      p_daily_goal_minutes: skipped ? undefined : dailyMinutes,
+    })
+
+    if (error) {
+      setSaving(false)
+      showToast({
+        title: 'Could not save onboarding',
+        description: error.message,
+        tone: 'warning',
+      })
+      return
+    }
+
+    await refreshUserData()
+    setSaving(false)
+    showToast({
+      title: skipped ? 'Workspace initialized' : 'Welcome to Sankalp',
+      description: 'Your personal workspace is saved and ready.',
+      tone: 'success',
+    })
+    navigate('/app', { replace: true })
   }
 
   return (
@@ -90,10 +164,15 @@ export function OnboardingPage() {
           <Link to="/">
             <SankalpLogo variant="full" size="sm" />
           </Link>
-          <Badge tone="orange">
-            <Sparkles className="h-3.5 w-3.5" aria-hidden="true" />
-            <span>Step {step} of 4 · Onboarding Preview</span>
-          </Badge>
+          <div className="flex items-center gap-3">
+            <Badge tone="orange">
+              <Sparkles className="h-3.5 w-3.5" aria-hidden="true" />
+              <span>Step {step} of 4</span>
+            </Badge>
+            <Button variant="ghost" size="sm" onClick={signOut}>
+              Sign out
+            </Button>
+          </div>
         </div>
 
         <ProgressBar
@@ -104,27 +183,51 @@ export function OnboardingPage() {
 
         <Card padding="lg" className="space-y-6">
           {step === 1 ? (
-            <div className="space-y-4">
+            <div className="space-y-5">
               <div>
                 <h1 className="font-display text-2xl font-extrabold text-navy-ink">
-                  Personalize your workspace
+                  Tell us your name
                 </h1>
                 <p className="mt-1 text-sm text-text-secondary">
-                  Tell Sankalp how to greet you and your preferred study style
-                  (timezone defaults to Asia/Kolkata).
+                  Personalize your Sankalp greeting and optionally add a private
+                  profile picture.
                 </p>
               </div>
+
+              <div className="flex flex-wrap items-center gap-4">
+                <div className="flex h-16 w-16 shrink-0 items-center justify-center overflow-hidden rounded-2xl border border-border-warm bg-navy-ink font-display text-xl font-extrabold text-cream-warm">
+                  {avatarUrl ? (
+                    <img
+                      src={avatarUrl}
+                      alt="Profile avatar"
+                      className="h-full w-full object-cover"
+                    />
+                  ) : (
+                    (fullName || 'S').charAt(0).toUpperCase()
+                  )}
+                </div>
+                <label className="inline-flex cursor-pointer items-center gap-2 rounded-xl border border-border-warm bg-card-bg px-4 py-2 text-xs font-semibold text-navy-ink hover:border-orange-primary/40">
+                  <Camera className="h-4 w-4 text-orange-deep" aria-hidden="true" />
+                  <span>
+                    {uploadingAvatar
+                      ? 'Uploading...'
+                      : 'Upload profile picture (optional)'}
+                  </span>
+                  <input
+                    type="file"
+                    accept="image/jpeg,image/png,image/webp"
+                    onChange={handleAvatarUpload}
+                    disabled={uploadingAvatar}
+                    className="sr-only"
+                  />
+                </label>
+              </div>
+
               <Input
-                label="What should we call you?"
-                placeholder="e.g., Soham"
-                value={name}
-                onChange={(e) => setName(e.target.value)}
-              />
-              <Input
-                label="Preferred study rhythm (optional)"
-                placeholder="e.g., Early morning focus + evening revision"
-                value={rhythm}
-                onChange={(e) => setRhythm(e.target.value)}
+                label="Full name"
+                placeholder="Your full name"
+                value={fullName}
+                onChange={(e) => setFullName(e.target.value)}
               />
             </div>
           ) : null}
@@ -133,37 +236,36 @@ export function OnboardingPage() {
             <div className="space-y-4">
               <div>
                 <h1 className="font-display text-2xl font-extrabold text-navy-ink">
-                  What are you focusing on?
+                  Choose your learning purpose
                 </h1>
                 <p className="mt-1 text-sm text-text-secondary">
-                  Select one or more learning goals. You can mix college
-                  academics, skills, and custom goals freely.
+                  Pick one or more areas you want to organize in Sankalp.
                 </p>
               </div>
               <div className="grid gap-3 sm:grid-cols-2">
-                {GOAL_OPTIONS.map((goal) => {
-                  const active = selectedGoals.includes(goal)
+                {PURPOSE_OPTIONS.map((purpose) => {
+                  const active = selectedPurposes.includes(purpose)
                   return (
                     <button
-                      key={goal}
+                      key={purpose}
                       type="button"
                       aria-pressed={active}
-                      onClick={() => toggleGoal(goal)}
-                      className={`flex cursor-pointer items-center justify-between rounded-2xl border p-4 text-left text-sm font-semibold transition-colors ${
-                        active
-                          ? 'border-orange-primary bg-sunrise-50 text-orange-deep'
-                          : 'border-border-warm bg-card-bg text-navy-ink hover:bg-cream-warm'
-                      }`}
-                    >
-                      <span>{goal}</span>
-                      <span
-                        className={`flex h-5 w-5 items-center justify-center rounded-md border ${
-                          active
-                            ? 'border-orange-primary bg-orange-primary text-white'
-                            : 'border-border-warm'
+                      onClick={() => togglePurpose(purpose)}
+                      className={`flex cursor-pointer items-center justify-between rounded-2xl border p-4 text-left text-sm font-semibold transition-colors ${active
+                        ? 'border-orange-primary bg-sunrise-50 text-orange-deep'
+                        : 'border-border-warm bg-card-bg text-navy-ink hover:bg-cream-warm'
                         }`}
+                    >
+                      <span>{purpose}</span>
+                      <span
+                        className={`flex h-5 w-5 items-center justify-center rounded-md border ${active
+                          ? 'border-orange-primary bg-orange-primary text-white'
+                          : 'border-border-warm'
+                          }`}
                       >
-                        {active ? <Check className="h-3.5 w-3.5" aria-hidden="true" /> : null}
+                        {active ? (
+                          <Check className="h-3.5 w-3.5" aria-hidden="true" />
+                        ) : null}
                       </span>
                     </button>
                   )
@@ -176,43 +278,26 @@ export function OnboardingPage() {
             <div className="space-y-4">
               <div>
                 <h1 className="font-display text-2xl font-extrabold text-navy-ink">
-                  Choose starter roadmaps or create a custom path
+                  Create your learning workspace
                 </h1>
                 <p className="mt-1 text-sm text-text-secondary">
-                  Select any starter roadmaps or type your own course/subject
-                  below—these starter paths are never a limit.
+                  Name your default workspace—you can create unlimited additional
+                  workspaces and custom subjects later.
                 </p>
               </div>
 
-              <div className="grid gap-2.5 sm:grid-cols-2">
-                {STARTER_SUBJECTS.filter((s) => s.isStarterRoadmap).map((subj) => {
-                  const active = selectedPaths.includes(subj.id)
-                  return (
-                    <button
-                      key={subj.id}
-                      type="button"
-                      aria-pressed={active}
-                      onClick={() => togglePath(subj.id)}
-                      className={`flex cursor-pointer items-center justify-between rounded-xl border px-4 py-3 text-left text-sm font-semibold transition-colors ${
-                        active
-                          ? 'border-teal-accent bg-teal-50 text-teal-deep'
-                          : 'border-border-warm bg-card-bg text-navy-ink hover:bg-cream-warm'
-                      }`}
-                    >
-                      <span className="truncate">{subj.title}</span>
-                      {active ? (
-                        <Check className="h-4 w-4 shrink-0" aria-hidden="true" />
-                      ) : null}
-                    </button>
-                  )
-                })}
-              </div>
-
               <Input
-                label="Or add a custom subject / semester course (optional)"
-                placeholder="e.g., Operating Systems Sem 5, GATE Prep, Microeconomics"
-                value={customSubjectTitle}
-                onChange={(e) => setCustomSubjectTitle(e.target.value)}
+                label="Workspace name"
+                placeholder="e.g., B.Tech Semester 5, Placement Prep, Personal Study"
+                value={workspaceName}
+                onChange={(e) => setWorkspaceName(e.target.value)}
+              />
+
+              <Select
+                label="Primary focus"
+                value={workspaceType}
+                onChange={(e) => setWorkspaceType(e.target.value)}
+                options={WORKSPACE_TYPES}
               />
             </div>
           ) : null}
@@ -221,11 +306,10 @@ export function OnboardingPage() {
             <div className="space-y-4">
               <div>
                 <h1 className="font-display text-2xl font-extrabold text-navy-ink">
-                  Set an optional daily study duration
+                  Set an optional daily study goal
                 </h1>
                 <p className="mt-1 text-sm text-text-secondary">
-                  Choose a realistic daily pace. Consistency matters more than
-                  marathon hours.
+                  Choose a comfortable daily target in {preferences?.timezone ?? 'Asia/Kolkata'}.
                 </p>
               </div>
 
@@ -238,11 +322,10 @@ export function OnboardingPage() {
                       type="button"
                       aria-pressed={active}
                       onClick={() => setDailyMinutes(opt.minutes)}
-                      className={`cursor-pointer rounded-2xl border p-4 text-left transition-colors ${
-                        active
-                          ? 'border-orange-primary bg-sunrise-50'
-                          : 'border-border-warm bg-card-bg hover:bg-cream-warm'
-                      }`}
+                      className={`cursor-pointer rounded-2xl border p-4 text-left transition-colors ${active
+                        ? 'border-orange-primary bg-sunrise-50'
+                        : 'border-border-warm bg-card-bg hover:bg-cream-warm'
+                        }`}
                     >
                       <p className="font-display text-base font-extrabold text-navy-ink">
                         {opt.label}
@@ -257,19 +340,22 @@ export function OnboardingPage() {
             </div>
           ) : null}
 
-          {/* Controls */}
           <div className="flex flex-wrap items-center justify-between gap-3 border-t border-border-warm pt-5">
             <div className="flex items-center gap-2">
               {step > 1 ? (
                 <Button
                   variant="outline"
-                  onClick={() => setStep((s) => Math.max(1, s - 1))}
+                  onClick={() => void goToStep(step - 1)}
                   leftIcon={<ArrowLeft className="h-4 w-4" aria-hidden="true" />}
                 >
                   Back
                 </Button>
               ) : (
-                <Button variant="ghost" onClick={() => finishOnboarding(true)}>
+                <Button
+                  variant="ghost"
+                  disabled={saving}
+                  onClick={() => void handleComplete(true)}
+                >
                   Skip Setup
                 </Button>
               )}
@@ -279,7 +365,7 @@ export function OnboardingPage() {
               {step > 1 && step < 4 ? (
                 <Button
                   variant="ghost"
-                  onClick={() => setStep((s) => Math.min(4, s + 1))}
+                  onClick={() => void goToStep(step + 1)}
                 >
                   Skip step
                 </Button>
@@ -288,7 +374,7 @@ export function OnboardingPage() {
               {step < 4 ? (
                 <Button
                   variant="primary"
-                  onClick={() => setStep((s) => Math.min(4, s + 1))}
+                  onClick={() => void goToStep(step + 1)}
                   rightIcon={<ArrowRight className="h-4 w-4" aria-hidden="true" />}
                 >
                   Continue
@@ -296,10 +382,11 @@ export function OnboardingPage() {
               ) : (
                 <Button
                   variant="primary"
-                  onClick={() => finishOnboarding(false)}
+                  disabled={saving}
+                  onClick={() => void handleComplete(false)}
                   rightIcon={<ArrowRight className="h-4 w-4" aria-hidden="true" />}
                 >
-                  Open Workspace Preview
+                  {saving ? 'Saving workspace...' : 'Complete Setup'}
                 </Button>
               )}
             </div>

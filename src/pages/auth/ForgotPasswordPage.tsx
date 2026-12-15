@@ -5,26 +5,37 @@ import { AuthLayout } from '../../components/auth/AuthLayout.tsx'
 import { Button } from '../../components/ui/Button.tsx'
 import { Card } from '../../components/ui/Card.tsx'
 import { Input } from '../../components/ui/Input.tsx'
+import { useAuth } from '../../hooks/useAuth.ts'
 
 export function ForgotPasswordPage() {
+  const { sendPasswordReset } = useAuth()
   const [email, setEmail] = useState('')
   const [error, setError] = useState('')
+  const [submitting, setSubmitting] = useState(false)
   const [submitted, setSubmitted] = useState(false)
 
-  const handleSubmit = (e: FormEvent) => {
+  const handleSubmit = async (e: FormEvent) => {
     e.preventDefault()
     if (!email.trim().includes('@')) {
       setError('Enter the email address associated with your account.')
       return
     }
     setError('')
+    setSubmitting(true)
+    const res = await sendPasswordReset(email)
+    setSubmitting(false)
+
+    if (!res.ok) {
+      setError(res.message ?? 'Unable to send recovery email.')
+      return
+    }
     setSubmitted(true)
   }
 
   return (
     <AuthLayout
       title="Reset your password"
-      subtitle="Enter your email address to preview recovery instructions."
+      subtitle="Enter your email address to receive a secure password recovery link."
     >
       <Card padding="lg" className="space-y-5">
         {submitted ? (
@@ -33,23 +44,22 @@ export function ForgotPasswordPage() {
               <CheckCircle2 className="h-6 w-6" aria-hidden="true" />
             </div>
             <h2 className="font-display text-lg font-bold text-navy-ink">
-              Recovery UI Preview Confirmed
+              Recovery email requested
             </h2>
             <p className="text-sm leading-relaxed text-text-secondary">
-              In Phase 2, Supabase Auth will email a secure password reset link
-              to <strong className="text-navy-ink">{email}</strong>. No email
-              was sent during this Phase 1 UI preview.
+              If an account exists for{' '}
+              <strong className="text-navy-ink">{email}</strong>, a recovery
+              link has been sent. Open that link to set a new password.
             </p>
             <Button variant="outline" fullWidth onClick={() => setSubmitted(false)}>
-              Try Another Email
+              Use a different email
             </Button>
           </div>
         ) : (
           <form onSubmit={handleSubmit} noValidate className="space-y-4">
             <p className="text-sm leading-relaxed text-text-secondary">
-              Provide the email address linked to your Sankalp workspace. When
-              authentication goes live in Phase 2, a recovery link will be
-              dispatched automatically.
+              Enter the email linked to your Sankalp account and we will send
+              password reset instructions.
             </p>
 
             <Input
@@ -67,8 +77,14 @@ export function ForgotPasswordPage() {
               required
             />
 
-            <Button type="submit" variant="primary" size="lg" fullWidth>
-              Send Reset Instructions (Preview)
+            <Button
+              type="submit"
+              variant="primary"
+              size="lg"
+              fullWidth
+              disabled={submitting}
+            >
+              {submitting ? 'Sending link...' : 'Send Recovery Link'}
             </Button>
           </form>
         )}
