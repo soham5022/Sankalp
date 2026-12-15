@@ -28,13 +28,13 @@
 - [x] Supabase CLI initialized (`supabase/config.jsonc`), linked to `gfuzdujvzuqboimelmqe`, type generation (`npm run db:types`) and migration hygiene (`npm run db:validate`) verified
 - [x] Vercel SPA configuration (`vercel.json`) prepared for `soham5022s-projects` / `sankalp`
 - [x] Permanent project documentation (11 root markdown files) created
+- [x] Git repository initialized (`main` and `development` branches) and pushed to `origin`
 - [ ] Vercel CLI interactive authentication, project link, and Preview deployment (pending owner `vercel login`)
-- [ ] GitHub remote push confirmation (attempted during Phase 0 finalization)
 
 ## 3. Verification Snapshot
 
 - `npm run typecheck`: Passing (`tsc -b`)
-- `npm run lint`: Passing (`oxlint .` — 0 warnings, 0 errors)
+- `npm run lint`: Passing (`oxlint .` — 0 warnings, 0 errors across 24 files)
 - `npm test`: Passing (`vitest run` — 3 test files, 9 tests)
 - `npm run build`: Passing (`vite build` — clean chunked output in `dist/`)
 - `npm run db:validate`: Passing (`scripts/validate-migrations.mjs`)
@@ -42,4 +42,4 @@
 
 ## 4. Next Milestone
 
-Once owner completes `vercel login` (and `gh auth login` if needed for GitHub CLI), link Vercel (`soham5022s-projects` / `sankalp`), verify a Preview deployment, and await explicit approval before starting **Phase 1: Foundation and Cinematic UI**.
+Once owner completes `vercel login` (and optionally `gh auth login` for GitHub CLI workflows), link Vercel (`soham5022s-projects` / `sankalp`), configure preview env vars, verify a Preview deployment, and await explicit approval before starting **Phase 1: Foundation and Cinematic UI**.
