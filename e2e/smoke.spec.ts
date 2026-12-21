@@ -83,7 +83,15 @@ test.describe('Sankalp Phase 2 Auth, Guard & Refined UI E2E Suite', () => {
     await page.keyboard.press('Tab')
 
     // 2. Protected route redirects when unauthenticated
-    for (const protectedPath of ['/app', '/admin', '/onboarding']) {
+    for (const protectedPath of [
+      '/app',
+      '/app/learning',
+      '/app/roadmaps',
+      '/app/subjects/demo-id',
+      '/app/topics/demo-topic',
+      '/admin',
+      '/onboarding',
+    ]) {
       await page.goto(protectedPath)
       await expect(page).toHaveURL(/\/login/)
       await expect(

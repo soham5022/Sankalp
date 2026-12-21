@@ -532,7 +532,7 @@ export function RealHelpPage() {
       <PageHeader
         title="Help & Roadmap"
         subtitle="What is active in your Sankalp account right now, and upcoming phases."
-        badge={<Badge tone="orange">Phase 2 Active</Badge>}
+        badge={<Badge tone="orange">Phase 3 Active</Badge>}
       />
 
       <div className="grid gap-6 md:grid-cols-2">
@@ -540,14 +540,15 @@ export function RealHelpPage() {
           <div className="flex items-center gap-2">
             <HelpCircle className="h-4.5 w-4.5 text-orange-deep" aria-hidden="true" />
             <h2 className="font-display text-lg font-bold text-navy-ink">
-              Active in Phase 2
+              Active in Phases 2 &amp; 3
             </h2>
           </div>
           <ul className="space-y-2 text-sm text-navy-700">
-            <li>• Supabase Authentication (Email signup, verification, login, password reset)</li>
-            <li>• 4-step Onboarding persisted directly to PostgreSQL</li>
-            <li>• Unlimited private Learning Workspaces &amp; Learning Goals</li>
-            <li>• Private per-user Avatar Storage &amp; Settings sync</li>
+            <li>• Dynamic hierarchy: Workspace → Learning Path → Subject → Module → Topic</li>
+            <li>• Reusable Starter Roadmaps with private isolated enrollment</li>
+            <li>• Academic Mode (Degree, Branch, Semester, Code) &amp; Text/CSV Syllabus Import</li>
+            <li>• 4-state Topic Status tracking (Not Started, Learning, Learned, Mastered)</li>
+            <li>• Supabase Auth, RLS workspace isolation, Avatar Storage &amp; Settings sync</li>
           </ul>
           <div className="pt-2">
             <Link
@@ -564,7 +565,6 @@ export function RealHelpPage() {
             Upcoming Roadmap Phases
           </h2>
           <ul className="space-y-2 text-sm text-text-secondary">
-            <li>• Phase 3: Courses, subjects, modules, topics &amp; 140 starter concepts</li>
             <li>• Phase 4: Persistent study timer logs, streaks &amp; weekly planner</li>
             <li>• Phase 5: Practice sets, notes, resources &amp; spaced revision</li>
             <li>• Phase 6: Projects milestone tracker &amp; personal analytics</li>

@@ -21,6 +21,7 @@ import {
 import { useEffect, useMemo, useState } from 'react'
 import { Link, NavLink, Outlet, useNavigate } from 'react-router-dom'
 import { useAuth } from '../../hooks/useAuth.ts'
+import { useLearning } from '../../hooks/useLearning.ts'
 import { useToast } from '../../hooks/useToast.ts'
 import { formatKolkataDate, getKolkataGreeting } from '../../utils/time.ts'
 import { SankalpLogo } from '../brand/SankalpLogo.tsx'
@@ -52,6 +53,7 @@ const SECONDARY_NAV = [
 export function AuthenticatedLayout() {
   const { profile, avatarUrl, preferences, workspaces, goals, role, signOut } =
     useAuth()
+  const { subjects, modules, topics } = useLearning()
   const { showToast } = useToast()
   const navigate = useNavigate()
 
@@ -79,6 +81,40 @@ export function AuthenticatedLayout() {
     if (!q) return []
 
     const hits: { label: string; meta: string; to: string }[] = []
+    for (const subj of subjects) {
+      if (subj.is_archived) continue
+      if (
+        subj.title.toLowerCase().includes(q) ||
+        subj.category.toLowerCase().includes(q) ||
+        subj.subject_code.toLowerCase().includes(q)
+      ) {
+        hits.push({
+          label: subj.title,
+          meta: `Subject · ${subj.category}`,
+          to: `/app/subjects/${subj.id}`,
+        })
+      }
+    }
+    for (const mod of modules) {
+      if (mod.is_archived) continue
+      if (mod.title.toLowerCase().includes(q)) {
+        hits.push({
+          label: mod.title,
+          meta: 'Module',
+          to: `/app/subjects/${mod.subject_id}/modules/${mod.id}`,
+        })
+      }
+    }
+    for (const topic of topics) {
+      if (topic.is_archived) continue
+      if (topic.title.toLowerCase().includes(q)) {
+        hits.push({
+          label: topic.title,
+          meta: `Topic · ${topic.estimated_minutes}m`,
+          to: `/app/topics/${topic.id}`,
+        })
+      }
+    }
     for (const ws of workspaces) {
       if (ws.name.toLowerCase().includes(q)) {
         hits.push({
@@ -97,8 +133,8 @@ export function AuthenticatedLayout() {
         })
       }
     }
-    return hits.slice(0, 6)
-  }, [goals, searchQuery, workspaces])
+    return hits.slice(0, 7)
+  }, [goals, modules, searchQuery, subjects, topics, workspaces])
 
   const handleLogout = async () => {
     await signOut()
@@ -308,7 +344,7 @@ export function AuthenticatedLayout() {
                 <SearchInput
                   value={searchQuery}
                   onChange={setSearchQuery}
-                  placeholder="Search workspaces or goals..."
+                  placeholder="Search subjects, modules, topics..."
                 />
                 {searchResults.length > 0 ? (
                   <div

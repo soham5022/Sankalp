@@ -5,6 +5,7 @@ import { describe, expect, it } from 'vitest'
 import { AppRoutes } from './App.tsx'
 import { ToastProvider } from './components/ui/ToastProvider.tsx'
 import { AuthProvider } from './context/AuthContext.tsx'
+import { LearningProvider } from './context/LearningContext.tsx'
 import { PreviewWorkspaceProvider } from './context/PreviewWorkspaceContext.tsx'
 
 function renderAtRoute(initialEntry: string) {
@@ -12,11 +13,13 @@ function renderAtRoute(initialEntry: string) {
     <MotionConfig reducedMotion="user">
       <ToastProvider>
         <AuthProvider>
-          <PreviewWorkspaceProvider>
-            <MemoryRouter initialEntries={[initialEntry]}>
-              <AppRoutes />
-            </MemoryRouter>
-          </PreviewWorkspaceProvider>
+          <LearningProvider>
+            <PreviewWorkspaceProvider>
+              <MemoryRouter initialEntries={[initialEntry]}>
+                <AppRoutes />
+              </MemoryRouter>
+            </PreviewWorkspaceProvider>
+          </LearningProvider>
         </AuthProvider>
       </ToastProvider>
     </MotionConfig>,

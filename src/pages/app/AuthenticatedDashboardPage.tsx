@@ -7,6 +7,8 @@ import {
   Compass,
   Flame,
   FolderGit2,
+  GraduationCap,
+  Layers,
   Pause,
   Play,
   Plus,
@@ -16,11 +18,13 @@ import {
   TrendingUp,
 } from 'lucide-react'
 import { motion } from 'motion/react'
-import { useEffect, useState, type FormEvent } from 'react'
+import { useEffect, useMemo, useState, type FormEvent } from 'react'
 import { Link } from 'react-router-dom'
 import dashboardSunriseImg from '../../assets/dashboard-sunrise-banner.jpg'
 import motivationSunriseImg from '../../assets/motivation-peak-sunrise.jpg'
 import { SankalpLogo } from '../../components/brand/SankalpLogo.tsx'
+import { SubjectFormDialog } from '../../components/learning/LearningEntityDialogs.tsx'
+import { SubjectIcon } from '../../components/learning/SubjectIcon.tsx'
 import { Badge } from '../../components/ui/Badge.tsx'
 import { Button } from '../../components/ui/Button.tsx'
 import { buttonClassName } from '../../components/ui/buttonStyles.ts'
@@ -32,26 +36,18 @@ import { ProgressBar } from '../../components/ui/ProgressBar.tsx'
 import { ProgressRing } from '../../components/ui/ProgressRing.tsx'
 import { Select } from '../../components/ui/Select.tsx'
 import { StatCard } from '../../components/ui/StatCard.tsx'
+import { SUBJECT_ACCENT_STYLES } from '../../config/theme.ts'
 import { useAuth } from '../../hooks/useAuth.ts'
+import { useLearning } from '../../hooks/useLearning.ts'
 import { useToast } from '../../hooks/useToast.ts'
+import {
+  computeTopicCompletionStats,
+  findContinueLearningTopic,
+  normalizeSubjectAccent,
+} from '../../lib/learningMetrics.ts'
 import { getSupabaseClient } from '../../lib/supabase.ts'
+import type { LearningSubject } from '../../types/learning.ts'
 import { formatDurationLabel } from '../../utils/time.ts'
-
-const WORKSPACE_TYPE_LABELS: Record<string, string> = {
-  personal: 'Personal Learning',
-  college: 'College / Semester',
-  exam: 'Competitive Exams',
-  skills: 'Technical Skills',
-  custom: 'Custom Path',
-}
-
-const WORKSPACE_TYPE_OPTIONS = [
-  { value: 'personal', label: 'Personal Learning' },
-  { value: 'college', label: 'College / Semester Studies' },
-  { value: 'exam', label: 'Competitive Examination Prep' },
-  { value: 'skills', label: 'Technical Skills' },
-  { value: 'custom', label: 'Custom Path' },
-] as const
 
 export function AuthenticatedDashboardPage() {
   const {
@@ -62,6 +58,12 @@ export function AuthenticatedDashboardPage() {
     goals,
     refreshUserData,
   } = useAuth()
+  const {
+    subjects,
+    modules,
+    topics,
+    topicProgressByTopicId,
+  } = useLearning()
   const { showToast } = useToast()
   const supabase = getSupabaseClient()
 
@@ -69,11 +71,7 @@ export function AuthenticatedDashboardPage() {
   const [sessionSeconds, setSessionSeconds] = useState(25 * 60)
   const [sessionActive, setSessionActive] = useState(false)
 
-  const [addWorkspaceOpen, setAddWorkspaceOpen] = useState(false)
-  const [wsName, setWsName] = useState('')
-  const [wsDescription, setWsDescription] = useState('')
-  const [wsType, setWsType] = useState('personal')
-  const [savingWs, setSavingWs] = useState(false)
+  const [addSubjectOpen, setAddSubjectOpen] = useState(false)
 
   const [addGoalOpen, setAddGoalOpen] = useState(false)
   const [goalTitle, setGoalTitle] = useState('')
@@ -92,61 +90,37 @@ export function AuthenticatedDashboardPage() {
     return () => window.clearInterval(timer)
   }, [sessionActive])
 
+  const activeSubjects = useMemo(
+    () => subjects.filter((s) => !s.is_archived),
+    [subjects],
+  )
+  const activeSubjectIds = useMemo(
+    () => new Set(activeSubjects.map((s) => s.id)),
+    [activeSubjects],
+  )
+  const activeTopics = useMemo(
+    () =>
+      topics.filter(
+        (t) => !t.is_archived && activeSubjectIds.has(t.subject_id),
+      ),
+    [activeSubjectIds, topics],
+  )
+  const overallStats = useMemo(
+    () => computeTopicCompletionStats(activeTopics, topicProgressByTopicId),
+    [activeTopics, topicProgressByTopicId],
+  )
+  const continueTopic = useMemo(
+    () => findContinueLearningTopic(activeTopics, topicProgressByTopicId),
+    [activeTopics, topicProgressByTopicId],
+  )
+
   const dailyGoalMinutes = preferences?.daily_study_goal_minutes ?? 60
   const activeGoals = goals.filter((g) => g.status === 'active')
-  const completedGoals = goals.filter((g) => g.status === 'completed')
-  const goalCompletionPct =
-    goals.length > 0 ? Math.round((completedGoals.length / goals.length) * 100) : 0
-
   const firstName =
     (profile?.full_name || 'Learner').trim().split(/\s+/)[0] || 'Learner'
 
   const timerMins = String(Math.floor(sessionSeconds / 60)).padStart(2, '0')
   const timerSecs = String(sessionSeconds % 60).padStart(2, '0')
-
-  const handleCreateWorkspace = async (e: FormEvent) => {
-    e.preventDefault()
-    if (!supabase || !user) return
-    const trimmedName = wsName.trim()
-    if (!trimmedName) {
-      showToast({
-        title: 'Workspace name required',
-        description: 'Please enter a name for your learning workspace.',
-        tone: 'warning',
-      })
-      return
-    }
-
-    setSavingWs(true)
-    const { error } = await supabase.from('learning_workspaces').insert({
-      owner_id: user.id,
-      name: trimmedName,
-      description: wsDescription.trim(),
-      workspace_type: wsType,
-      is_default: workspaces.length === 0,
-    })
-    setSavingWs(false)
-
-    if (error) {
-      showToast({
-        title: 'Could not create workspace',
-        description: error.message,
-        tone: 'warning',
-      })
-      return
-    }
-
-    setWsName('')
-    setWsDescription('')
-    setWsType('personal')
-    setAddWorkspaceOpen(false)
-    await refreshUserData()
-    showToast({
-      title: 'Workspace created',
-      description: `${trimmedName} is ready in your learning space.`,
-      tone: 'success',
-    })
-  }
 
   const handleCreateGoal = async (e: FormEvent) => {
     e.preventDefault()
@@ -244,26 +218,45 @@ export function AuthenticatedDashboardPage() {
               Welcome back, {firstName}. Keep building daily momentum.
             </h1>
             <p className="text-sm leading-relaxed text-navy-700">
-              {goals.length === 0
-                ? 'Your private workspace is initialized cleanly. Add your first learning goal or start a quiet focus timer.'
-                : `You have ${activeGoals.length} active learning ${activeGoals.length === 1 ? 'goal' : 'goals'} across ${workspaces.length} ${workspaces.length === 1 ? 'workspace' : 'workspaces'}.`}
+              {activeSubjects.length === 0
+                ? 'Your private learning space is ready. Add a subject, import a syllabus, or enroll in a starter roadmap.'
+                : overallStats.totalTopics === 0
+                  ? `You have ${activeSubjects.length} active ${activeSubjects.length === 1 ? 'subject' : 'subjects'}. Open a subject to add topics or import a syllabus.`
+                  : `${overallStats.completedTopics} of ${overallStats.totalTopics} topics completed across ${activeSubjects.length} active ${activeSubjects.length === 1 ? 'subject' : 'subjects'}.`}
             </p>
             <div className="flex flex-wrap items-center gap-3 pt-1">
-              <Button
-                variant="primary"
-                size="md"
-                leftIcon={<Play className="h-4 w-4 fill-current" aria-hidden="true" />}
-                onClick={() => setSessionModalOpen(true)}
-              >
-                Start Study Session
-              </Button>
+              {continueTopic ? (
+                <Link
+                  to={`/app/topics/${continueTopic.id}`}
+                  className={buttonClassName({ variant: 'primary', size: 'md' })}
+                >
+                  <Play className="h-4 w-4 fill-current" aria-hidden="true" />
+                  <span>Continue Learning</span>
+                </Link>
+              ) : (
+                <Link
+                  to="/app/learning"
+                  className={buttonClassName({ variant: 'primary', size: 'md' })}
+                >
+                  <BookOpen className="h-4 w-4" aria-hidden="true" />
+                  <span>Open My Learning</span>
+                </Link>
+              )}
               <Button
                 variant="outline"
                 size="md"
                 leftIcon={<Plus className="h-4 w-4" aria-hidden="true" />}
-                onClick={() => setAddGoalOpen(true)}
+                onClick={() => setAddSubjectOpen(true)}
               >
-                Add Learning Goal
+                Add Subject
+              </Button>
+              <Button
+                variant="ghost"
+                size="md"
+                leftIcon={<Clock className="h-4 w-4" aria-hidden="true" />}
+                onClick={() => setSessionModalOpen(true)}
+              >
+                Focus Timer
               </Button>
             </div>
           </div>
@@ -271,78 +264,229 @@ export function AuthenticatedDashboardPage() {
           <div className="grid grid-cols-2 gap-3 sm:w-80 lg:shrink-0">
             <div className="rounded-2xl border border-border-warm bg-card-bg/92 p-3.5 backdrop-blur-xs">
               <p className="text-[11px] font-semibold text-text-secondary">
-                Daily Goal
+                Topics Completed
               </p>
               <p className="mt-1 font-display text-base font-extrabold text-navy-ink">
-                0m / {formatDurationLabel(dailyGoalMinutes)}
+                {overallStats.completedTopics} / {overallStats.totalTopics}
               </p>
               <div className="mt-2">
-                <ProgressBar value={0} height="sm" label="Daily goal" />
+                <ProgressBar
+                  value={overallStats.completionPercent}
+                  height="sm"
+                  label="Overall topic completion"
+                />
               </div>
             </div>
             <div className="rounded-2xl border border-border-warm bg-card-bg/92 p-3.5 backdrop-blur-xs">
               <p className="text-[11px] font-semibold text-text-secondary">
-                Study Streak
+                Daily Target
               </p>
               <p className="mt-1 font-display text-base font-extrabold text-navy-ink">
-                0 days
+                {formatDurationLabel(dailyGoalMinutes)}
               </p>
               <p className="mt-1 text-[11px] font-medium text-teal-deep">
-                Ready for session 1
+                {activeSubjects.length} active subjects
               </p>
             </div>
           </div>
         </div>
       </motion.section>
 
-      {/* Key Metrics Row (Real zeroed metrics for new users — no fake progress) */}
+      {/* Key Metrics Row (100% Real Computed Counts — Zero Fabricated Stats) */}
       <section aria-label="Key learning metrics">
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-5">
           <StatCard
             label="Overall Progress"
-            value="0%"
-            detail="Curriculum engine opens Phase 3"
+            value={`${overallStats.completionPercent}%`}
+            detail={`${activeSubjects.length} active subjects`}
             icon={<TrendingUp className="h-5 w-5" aria-hidden="true" />}
             iconBgClass="bg-sunrise-100 text-orange-deep"
-            progress={0}
+            progress={overallStats.completionPercent}
             progressTone="orange"
           />
           <StatCard
-            label="Daily Study Target"
-            value={formatDurationLabel(dailyGoalMinutes)}
-            detail="0m logged today"
-            icon={<Target className="h-5 w-5" aria-hidden="true" />}
+            label="Total Topics"
+            value={String(overallStats.totalTopics)}
+            detail={`${overallStats.learningCount} currently learning`}
+            icon={<Layers className="h-5 w-5" aria-hidden="true" />}
             iconBgClass="bg-teal-100 text-teal-deep"
-            progress={0}
-            progressTone="teal"
+          />
+          <StatCard
+            label="Completed Topics"
+            value={String(overallStats.completedTopics)}
+            detail={`${overallStats.masteredCount} mastered · ${overallStats.learnedCount} learned`}
+            icon={<BookOpen className="h-5 w-5" aria-hidden="true" />}
+            iconBgClass="bg-emerald-50 text-success-green"
+            progress={overallStats.completionPercent}
+            progressTone="green"
+          />
+          <StatCard
+            label="Remaining Topics"
+            value={String(overallStats.remainingTopics)}
+            detail={`${overallStats.notStartedCount} not started`}
+            icon={<Target className="h-5 w-5" aria-hidden="true" />}
+            iconBgClass="bg-sunrise-100 text-orange-deep"
           />
           <StatCard
             label="Study Streak"
             value="0 days"
-            detail="Tracks from Phase 4 sessions"
+            detail="Session logging opens Phase 4"
             icon={<Flame className="h-5 w-5" aria-hidden="true" />}
-            iconBgClass="bg-sunrise-100 text-orange-deep"
-          />
-          <StatCard
-            label="Topics Mastered"
-            value="0 / 0"
-            detail="Add subjects starting Phase 3"
-            icon={<BookOpen className="h-5 w-5" aria-hidden="true" />}
-            iconBgClass="bg-teal-100 text-teal-deep"
-          />
-          <StatCard
-            label="Total Study Time"
-            value="0 hrs"
-            detail="Session timer logging opens Phase 4"
-            icon={<Clock className="h-5 w-5" aria-hidden="true" />}
             iconBgClass="bg-cream-warm text-navy-ink"
           />
         </div>
       </section>
 
-      {/* Goals + Goal Progress Ring + Weekly Study Placeholder */}
+      {/* Enrolled & Custom Subjects Section */}
+      <section aria-label="Your learning subjects" className="space-y-4">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h2 className="font-display text-xl font-extrabold text-navy-ink">
+              Subject-Wise Progress
+            </h2>
+            <p className="text-sm text-text-secondary">
+              Real completion computed directly from your topic statuses in Supabase.
+            </p>
+          </div>
+          <div className="flex flex-wrap items-center gap-2.5">
+            <Button
+              variant="primary"
+              size="sm"
+              leftIcon={<Plus className="h-4 w-4" aria-hidden="true" />}
+              onClick={() => setAddSubjectOpen(true)}
+            >
+              Add Subject
+            </Button>
+            <Link
+              to="/app/roadmaps"
+              className={buttonClassName({ variant: 'outline', size: 'sm' })}
+            >
+              <span>Browse Starter Roadmaps</span>
+              <ArrowRight className="h-4 w-4" aria-hidden="true" />
+            </Link>
+          </div>
+        </div>
+
+        {activeSubjects.length === 0 ? (
+          <EmptyState
+            icon={<Compass className="h-6 w-6" aria-hidden="true" />}
+            title="Your learning journey starts here"
+            description="Add any college course, competitive exam syllabus, or technical skill—or enroll privately in a starter roadmap."
+            action={
+              <Button
+                variant="primary"
+                size="sm"
+                leftIcon={<Plus className="h-4 w-4" aria-hidden="true" />}
+                onClick={() => setAddSubjectOpen(true)}
+              >
+                Add First Subject
+              </Button>
+            }
+            secondaryAction={
+              <Link
+                to="/app/roadmaps"
+                className={buttonClassName({ variant: 'outline', size: 'sm' })}
+              >
+                Starter Roadmaps
+              </Link>
+            }
+          />
+        ) : (
+          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+            {activeSubjects.map((subject) => {
+              const accent = normalizeSubjectAccent(subject.accent)
+              const styles = SUBJECT_ACCENT_STYLES[accent]
+              const subjectModules = modules.filter(
+                (m) => m.subject_id === subject.id && !m.is_archived,
+              )
+              const subjectTopics = topics.filter(
+                (t) => t.subject_id === subject.id && !t.is_archived,
+              )
+              const stats = computeTopicCompletionStats(
+                subjectTopics,
+                topicProgressByTopicId,
+              )
+
+              return (
+                <Card
+                  key={subject.id}
+                  padding="md"
+                  interactive
+                  className="flex flex-col justify-between gap-4"
+                >
+                  <div className="space-y-2.5">
+                    <div className="flex items-start justify-between gap-2">
+                      <div className="flex min-w-0 items-center gap-2.5">
+                        <div
+                          className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl ${styles.iconBg} ${styles.iconText}`}
+                        >
+                          <SubjectIcon
+                            iconKey={subject.icon_key as LearningSubject['iconKey']}
+                          />
+                        </div>
+                        <div className="min-w-0">
+                          <h3 className="truncate font-display text-sm font-bold text-navy-ink sm:text-base">
+                            {subject.title}
+                          </h3>
+                          <p className="text-xs text-text-secondary">
+                            {stats.completedTopics} / {stats.totalTopics} topics ·{' '}
+                            {subjectModules.length} mod(s)
+                          </p>
+                        </div>
+                      </div>
+                      <span className="shrink-0 font-display text-sm font-extrabold text-navy-ink">
+                        {stats.completionPercent}%
+                      </span>
+                    </div>
+
+                    {subject.is_academic && subject.semester ? (
+                      <div className="inline-flex max-w-full items-center gap-1 rounded-lg bg-cream-warm px-2 py-0.5 text-[11px] font-semibold text-navy-700">
+                        <GraduationCap
+                          className="h-3 w-3 shrink-0 text-teal-deep"
+                          aria-hidden="true"
+                        />
+                        <span className="truncate">
+                          {[subject.degree_course, subject.semester]
+                            .filter(Boolean)
+                            .join(' · ')}
+                        </span>
+                      </div>
+                    ) : null}
+
+                    <ProgressBar
+                      value={stats.completionPercent}
+                      height="sm"
+                      label={`${subject.title} progress`}
+                      tone={
+                        accent === 'teal'
+                          ? 'teal'
+                          : accent === 'green'
+                            ? 'green'
+                            : accent === 'navy'
+                              ? 'navy'
+                              : 'orange'
+                      }
+                    />
+                  </div>
+
+                  <div className="flex items-center justify-between border-t border-border-warm pt-3 text-xs">
+                    <Badge tone={styles.badgeTone}>{subject.category}</Badge>
+                    <Link
+                      to={`/app/subjects/${subject.id}`}
+                      className="font-semibold text-orange-deep hover:underline"
+                    >
+                      Open →
+                    </Link>
+                  </div>
+                </Card>
+              )
+            })}
+          </div>
+        )}
+      </section>
+
+      {/* Goals + Overall Mastery Ring + Weekly Study Phase 4 Note */}
       <div className="grid grid-cols-1 gap-6 xl:grid-cols-12">
-        {/* User Learning Goals from Supabase */}
         <Card padding="md" className="flex min-w-0 flex-col justify-between xl:col-span-5">
           <div>
             <div className="flex flex-wrap items-center justify-between gap-2">
@@ -456,58 +600,58 @@ export function AuthenticatedDashboardPage() {
           </div>
         </Card>
 
-        {/* Goal Completion Ring */}
+        {/* Topic Completion Breakdown Ring */}
         <Card padding="md" className="flex min-w-0 flex-col justify-between xl:col-span-3">
           <div>
             <h2 className="font-display text-lg font-bold text-navy-ink">
-              Goal Progress
+              Topic Completion
             </h2>
             <p className="text-xs text-text-secondary">
-              Active vs completed workspace milestones
+              Computed from actual topic statuses
             </p>
           </div>
 
           <div className="my-5 flex flex-col items-center justify-center gap-4">
             <ProgressRing
-              value={goalCompletionPct}
-              label="Goals done"
+              value={overallStats.completionPercent}
+              label="Completed"
               color="#0D9488"
             />
             <div className="grid w-full grid-cols-3 gap-2 text-center text-xs">
               <div className="rounded-xl bg-cream-warm px-2 py-2">
                 <p className="font-display font-bold text-navy-ink">
-                  {completedGoals.length}
+                  {overallStats.completedTopics}
                 </p>
                 <p className="text-[11px] text-text-secondary">Done</p>
               </div>
               <div className="rounded-xl bg-cream-warm px-2 py-2">
                 <p className="font-display font-bold text-navy-ink">
-                  {activeGoals.length}
+                  {overallStats.learningCount}
                 </p>
-                <p className="text-[11px] text-text-secondary">Active</p>
+                <p className="text-[11px] text-text-secondary">Learning</p>
               </div>
               <div className="rounded-xl bg-cream-warm px-2 py-2">
                 <p className="font-display font-bold text-navy-ink">
-                  {workspaces.length}
+                  {overallStats.remainingTopics}
                 </p>
-                <p className="text-[11px] text-text-secondary">Spaces</p>
+                <p className="text-[11px] text-text-secondary">Remaining</p>
               </div>
             </div>
           </div>
 
           <Link
-            to="/app/settings"
+            to="/app/learning"
             className={buttonClassName({
               variant: 'outline',
               size: 'sm',
               fullWidth: true,
             })}
           >
-            Update Daily Study Target
+            Open My Learning
           </Link>
         </Card>
 
-        {/* Weekly Study Activity Honest Empty Card */}
+        {/* Weekly Study Activity Phase 4 Placeholder */}
         <Card padding="md" className="flex min-w-0 flex-col justify-between xl:col-span-4">
           <div className="flex items-start justify-between gap-2">
             <div>
@@ -527,8 +671,8 @@ export function AuthenticatedDashboardPage() {
               0 hrs recorded this week
             </p>
             <p className="mt-1 max-w-xs text-xs leading-relaxed text-text-secondary">
-              Use the focus timer above today. Persistent session history and
-              weekly study charts unlock in Phase 4.
+              {activeGoals.length} active goal(s). Persistent study session logs
+              and weekly analytics charts unlock in Phase 4.
             </p>
           </div>
 
@@ -540,123 +684,6 @@ export function AuthenticatedDashboardPage() {
           </Link>
         </Card>
       </div>
-
-      {/* Workspaces / Learning Journey Section */}
-      <section aria-label="Your learning workspaces" className="space-y-4">
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <div>
-            <h2 className="font-display text-xl font-extrabold text-navy-ink">
-              Your Learning Workspaces
-            </h2>
-            <p className="text-sm text-text-secondary">
-              Create unlimited personal, college, exam, or skill workspaces — no
-              subject caps.
-            </p>
-          </div>
-          <div className="flex flex-wrap items-center gap-2.5">
-            <Button
-              variant="outline"
-              size="sm"
-              leftIcon={<Plus className="h-4 w-4" aria-hidden="true" />}
-              onClick={() => setAddWorkspaceOpen(true)}
-            >
-              Add Workspace
-            </Button>
-            <Link
-              to="/app/learning"
-              className={buttonClassName({ variant: 'ghost', size: 'sm' })}
-            >
-              <span>Open My Learning</span>
-              <ArrowRight className="h-4 w-4" aria-hidden="true" />
-            </Link>
-          </div>
-        </div>
-
-        {workspaces.length === 0 ? (
-          <EmptyState
-            icon={<Compass className="h-6 w-6" aria-hidden="true" />}
-            title="Your learning journey starts here"
-            description="Create your first learning workspace for college courses, engineering skills, competitive exams, or personal study."
-            action={
-              <Button
-                variant="primary"
-                size="sm"
-                leftIcon={<Plus className="h-4 w-4" aria-hidden="true" />}
-                onClick={() => setAddWorkspaceOpen(true)}
-              >
-                Create Workspace
-              </Button>
-            }
-            secondaryAction={
-              <Link
-                to="/demo"
-                className={buttonClassName({ variant: 'outline', size: 'sm' })}
-              >
-                Explore Sample Demo
-              </Link>
-            }
-          />
-        ) : (
-          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
-            {workspaces.map((ws) => (
-              <Card
-                key={ws.id}
-                padding="md"
-                interactive
-                className="flex flex-col justify-between gap-4"
-              >
-                <div className="space-y-2.5">
-                  <div className="flex items-start justify-between gap-2">
-                    <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-sunrise-100 text-orange-deep">
-                      <BookOpen className="h-5 w-5" aria-hidden="true" />
-                    </div>
-                    <Badge tone={ws.is_default ? 'teal' : 'cream'}>
-                      {WORKSPACE_TYPE_LABELS[ws.workspace_type] ?? ws.workspace_type}
-                    </Badge>
-                  </div>
-                  <div>
-                    <h3 className="font-display text-base font-bold text-navy-ink">
-                      {ws.name}
-                    </h3>
-                    <p className="mt-1 line-clamp-2 text-xs leading-relaxed text-text-secondary">
-                      {ws.description ||
-                        'Subject modules and concept tracking arrive in Phase 3.'}
-                    </p>
-                  </div>
-                </div>
-
-                <div className="flex items-center justify-between border-t border-border-warm pt-3 text-xs">
-                  <span className="font-medium text-text-muted">
-                    {goals.filter((g) => g.workspace_id === ws.id).length} goals
-                  </span>
-                  <Link
-                    to="/app/learning"
-                    className="font-semibold text-orange-deep hover:underline"
-                  >
-                    Open →
-                  </Link>
-                </div>
-              </Card>
-            ))}
-
-            <button
-              type="button"
-              onClick={() => setAddWorkspaceOpen(true)}
-              className="flex min-h-[175px] cursor-pointer flex-col items-center justify-center gap-2 rounded-2xl border-2 border-dashed border-border-warm bg-cream-warm/45 p-5 text-center transition-colors hover:border-orange-primary hover:bg-cream-warm"
-            >
-              <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-sunrise-100 text-orange-deep">
-                <Plus className="h-5 w-5" aria-hidden="true" />
-              </span>
-              <span className="font-display text-sm font-bold text-navy-ink">
-                New Workspace
-              </span>
-              <span className="text-xs text-text-secondary">
-                College, exam, or custom path
-              </span>
-            </button>
-          </div>
-        )}
-      </section>
 
       {/* Upcoming Revision, Projects Preview & Motivational Sunrise Card */}
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
@@ -742,47 +769,12 @@ export function AuthenticatedDashboardPage() {
         </Card>
       </div>
 
-      {/* Add Workspace Dialog */}
-      <Dialog
-        open={addWorkspaceOpen}
-        onClose={() => setAddWorkspaceOpen(false)}
-        title="Create Learning Workspace"
-        description="Organize a semester, exam target, skill area, or personal goal in your Supabase account."
-      >
-        <form onSubmit={handleCreateWorkspace} className="space-y-4">
-          <Input
-            label="Workspace Name"
-            placeholder="e.g., Semester 4 · Computer Science or UPSC Prep"
-            value={wsName}
-            onChange={(e) => setWsName(e.target.value)}
-            required
-          />
-          <Select
-            label="Workspace Type"
-            value={wsType}
-            onChange={(e) => setWsType(e.target.value)}
-            options={WORKSPACE_TYPE_OPTIONS}
-          />
-          <Input
-            label="Short Description (optional)"
-            placeholder="Focus scope or subjects inside this workspace"
-            value={wsDescription}
-            onChange={(e) => setWsDescription(e.target.value)}
-          />
-          <div className="flex justify-end gap-2.5 pt-2">
-            <Button
-              type="button"
-              variant="ghost"
-              onClick={() => setAddWorkspaceOpen(false)}
-            >
-              Cancel
-            </Button>
-            <Button type="submit" variant="primary" disabled={savingWs}>
-              {savingWs ? 'Creating…' : 'Create Workspace'}
-            </Button>
-          </div>
-        </form>
-      </Dialog>
+      {addSubjectOpen ? (
+        <SubjectFormDialog
+          open={addSubjectOpen}
+          onClose={() => setAddSubjectOpen(false)}
+        />
+      ) : null}
 
       {/* Add Learning Goal Dialog */}
       <Dialog
@@ -852,7 +844,7 @@ export function AuthenticatedDashboardPage() {
       >
         <div className="space-y-5 text-center">
           <div className="rounded-2xl border border-border-warm bg-cream-warm py-8">
-            <p className="text-xs font-semibold uppercase tracking-wider text-text-secondary">
+            <p className="text-xs font-semibold tracking-wider text-text-secondary uppercase">
               Focus Clock
             </p>
             <p className="mt-2 font-display text-5xl font-extrabold text-navy-ink tabular-nums">

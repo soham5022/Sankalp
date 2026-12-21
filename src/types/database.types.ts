@@ -70,6 +70,63 @@ export type Database = {
         }
         Relationships: []
       }
+      learning_paths: {
+        Row: {
+          branch: string
+          created_at: string
+          degree_course: string
+          description: string
+          display_order: number
+          id: string
+          is_archived: boolean
+          path_type: string
+          semester: string
+          title: string
+          updated_at: string
+          user_id: string
+          workspace_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          branch?: string
+          created_at?: string
+          degree_course?: string
+          description?: string
+          display_order?: number
+          id?: string
+          is_archived?: boolean
+          path_type?: string
+          semester?: string
+          title: string
+          updated_at?: string
+          user_id: string
+          workspace_id: string
+        }
+        Update: {
+          branch?: string
+          created_at?: string
+          degree_course?: string
+          description?: string
+          display_order?: number
+          id?: string
+          is_archived?: boolean
+          path_type?: string
+          semester?: string
+          title?: string
+          updated_at?: string
+          user_id?: string
+          workspace_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "learning_paths_workspace_owner_fk"
+            columns: ["workspace_id", "user_id"]
+            isOneToOne: false
+            referencedRelation: "learning_workspaces"
+            referencedColumns: ["id", "owner_id"]
+          },
+        ]
+      }
       learning_workspaces: {
         Row: {
           created_at: string
@@ -103,6 +160,51 @@ export type Database = {
           workspace_type?: string
         }
         Relationships: []
+      }
+      modules: {
+        Row: {
+          created_at: string
+          description: string
+          display_order: number
+          id: string
+          is_archived: boolean
+          subject_id: string
+          title: string
+          updated_at: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          description?: string
+          display_order?: number
+          id?: string
+          is_archived?: boolean
+          subject_id: string
+          title: string
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          description?: string
+          display_order?: number
+          id?: string
+          is_archived?: boolean
+          subject_id?: string
+          title?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "modules_subject_user_fk"
+            columns: ["subject_id", "user_id"]
+            isOneToOne: false
+            referencedRelation: "subjects"
+            referencedColumns: ["id", "user_id"]
+          },
+        ]
       }
       onboarding_status: {
         Row: {
@@ -156,6 +258,473 @@ export type Database = {
           updated_at?: string
         }
         Relationships: []
+      }
+      roadmap_template_activities: {
+        Row: {
+          activity_type: string
+          created_at: string
+          description: string
+          display_order: number
+          id: string
+          source_origin: string
+          template_topic_id: string
+          title: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          activity_type?: string
+          created_at?: string
+          description?: string
+          display_order?: number
+          id?: string
+          source_origin?: string
+          template_topic_id: string
+          title: string
+          updated_at?: string
+        }
+        Update: {
+          activity_type?: string
+          created_at?: string
+          description?: string
+          display_order?: number
+          id?: string
+          source_origin?: string
+          template_topic_id?: string
+          title?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "roadmap_template_activities_template_topic_id_fkey"
+            columns: ["template_topic_id"]
+            isOneToOne: false
+            referencedRelation: "roadmap_template_topics"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      roadmap_template_modules: {
+        Row: {
+          created_at: string
+          description: string
+          display_order: number
+          id: string
+          template_id: string
+          title: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          description?: string
+          display_order?: number
+          id?: string
+          template_id: string
+          title: string
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          description?: string
+          display_order?: number
+          id?: string
+          template_id?: string
+          title?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "roadmap_template_modules_template_id_fkey"
+            columns: ["template_id"]
+            isOneToOne: false
+            referencedRelation: "roadmap_templates"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      roadmap_template_topics: {
+        Row: {
+          created_at: string
+          description: string
+          difficulty: string
+          display_order: number
+          estimated_minutes: number
+          id: string
+          prerequisites: string[]
+          priority: string
+          source_reference: string
+          template_id: string
+          template_module_id: string
+          title: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          description?: string
+          difficulty?: string
+          display_order?: number
+          estimated_minutes?: number
+          id?: string
+          prerequisites?: string[]
+          priority?: string
+          source_reference?: string
+          template_id: string
+          template_module_id: string
+          title: string
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          description?: string
+          difficulty?: string
+          display_order?: number
+          estimated_minutes?: number
+          id?: string
+          prerequisites?: string[]
+          priority?: string
+          source_reference?: string
+          template_id?: string
+          template_module_id?: string
+          title?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "roadmap_template_topics_module_fk"
+            columns: ["template_module_id", "template_id"]
+            isOneToOne: false
+            referencedRelation: "roadmap_template_modules"
+            referencedColumns: ["id", "template_id"]
+          },
+          {
+            foreignKeyName: "roadmap_template_topics_template_id_fkey"
+            columns: ["template_id"]
+            isOneToOne: false
+            referencedRelation: "roadmap_templates"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      roadmap_templates: {
+        Row: {
+          accent: string
+          category: string
+          created_at: string
+          description: string
+          display_order: number
+          expected_concept_count: number
+          icon_key: string
+          id: string
+          is_published: boolean
+          is_starter: boolean
+          short_title: string
+          slug: string
+          source_reference: string
+          source_seeded: boolean
+          title: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          accent?: string
+          category?: string
+          created_at?: string
+          description?: string
+          display_order?: number
+          expected_concept_count?: number
+          icon_key?: string
+          id?: string
+          is_published?: boolean
+          is_starter?: boolean
+          short_title: string
+          slug: string
+          source_reference?: string
+          source_seeded?: boolean
+          title: string
+          updated_at?: string
+        }
+        Update: {
+          accent?: string
+          category?: string
+          created_at?: string
+          description?: string
+          display_order?: number
+          expected_concept_count?: number
+          icon_key?: string
+          id?: string
+          is_published?: boolean
+          is_starter?: boolean
+          short_title?: string
+          slug?: string
+          source_reference?: string
+          source_seeded?: boolean
+          title?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
+      subjects: {
+        Row: {
+          accent: string
+          branch: string
+          category: string
+          created_at: string
+          degree_course: string
+          description: string
+          display_order: number
+          icon_key: string
+          id: string
+          is_academic: boolean
+          is_archived: boolean
+          learning_path_id: string
+          planned_topics_count: number
+          semester: string
+          short_title: string
+          subject_code: string
+          template_id: string | null
+          title: string
+          updated_at: string
+          user_id: string
+          workspace_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          accent?: string
+          branch?: string
+          category?: string
+          created_at?: string
+          degree_course?: string
+          description?: string
+          display_order?: number
+          icon_key?: string
+          id?: string
+          is_academic?: boolean
+          is_archived?: boolean
+          learning_path_id: string
+          planned_topics_count?: number
+          semester?: string
+          short_title?: string
+          subject_code?: string
+          template_id?: string | null
+          title: string
+          updated_at?: string
+          user_id: string
+          workspace_id: string
+        }
+        Update: {
+          accent?: string
+          branch?: string
+          category?: string
+          created_at?: string
+          degree_course?: string
+          description?: string
+          display_order?: number
+          icon_key?: string
+          id?: string
+          is_academic?: boolean
+          is_archived?: boolean
+          learning_path_id?: string
+          planned_topics_count?: number
+          semester?: string
+          short_title?: string
+          subject_code?: string
+          template_id?: string | null
+          title?: string
+          updated_at?: string
+          user_id?: string
+          workspace_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "subjects_path_user_fk"
+            columns: ["learning_path_id", "user_id"]
+            isOneToOne: false
+            referencedRelation: "learning_paths"
+            referencedColumns: ["id", "user_id"]
+          },
+          {
+            foreignKeyName: "subjects_template_id_fkey"
+            columns: ["template_id"]
+            isOneToOne: false
+            referencedRelation: "roadmap_templates"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "subjects_workspace_owner_fk"
+            columns: ["workspace_id", "user_id"]
+            isOneToOne: false
+            referencedRelation: "learning_workspaces"
+            referencedColumns: ["id", "owner_id"]
+          },
+        ]
+      }
+      topic_activities: {
+        Row: {
+          activity_type: string
+          completed: boolean
+          created_at: string
+          description: string
+          display_order: number
+          id: string
+          source_origin: string
+          title: string
+          topic_id: string
+          updated_at: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          activity_type?: string
+          completed?: boolean
+          created_at?: string
+          description?: string
+          display_order?: number
+          id?: string
+          source_origin?: string
+          title: string
+          topic_id: string
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          activity_type?: string
+          completed?: boolean
+          created_at?: string
+          description?: string
+          display_order?: number
+          id?: string
+          source_origin?: string
+          title?: string
+          topic_id?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "topic_activities_topic_user_fk"
+            columns: ["topic_id", "user_id"]
+            isOneToOne: false
+            referencedRelation: "topics"
+            referencedColumns: ["id", "user_id"]
+          },
+        ]
+      }
+      topic_progress: {
+        Row: {
+          completed_at: string | null
+          id: string
+          started_at: string | null
+          status: string
+          topic_id: string
+          updated_at: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          completed_at?: string | null
+          id?: string
+          started_at?: string | null
+          status?: string
+          topic_id: string
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          completed_at?: string | null
+          id?: string
+          started_at?: string | null
+          status?: string
+          topic_id?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "topic_progress_topic_user_fk"
+            columns: ["topic_id", "user_id"]
+            isOneToOne: false
+            referencedRelation: "topics"
+            referencedColumns: ["id", "user_id"]
+          },
+        ]
+      }
+      topics: {
+        Row: {
+          created_at: string
+          description: string
+          difficulty: string
+          display_order: number
+          estimated_minutes: number
+          id: string
+          is_archived: boolean
+          module_id: string
+          origin_kind: string
+          prerequisites: string[]
+          priority: string
+          subject_id: string
+          suggested_task: string
+          template_topic_id: string | null
+          title: string
+          updated_at: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          description?: string
+          difficulty?: string
+          display_order?: number
+          estimated_minutes?: number
+          id?: string
+          is_archived?: boolean
+          module_id: string
+          origin_kind?: string
+          prerequisites?: string[]
+          priority?: string
+          subject_id: string
+          suggested_task?: string
+          template_topic_id?: string | null
+          title: string
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          description?: string
+          difficulty?: string
+          display_order?: number
+          estimated_minutes?: number
+          id?: string
+          is_archived?: boolean
+          module_id?: string
+          origin_kind?: string
+          prerequisites?: string[]
+          priority?: string
+          subject_id?: string
+          suggested_task?: string
+          template_topic_id?: string | null
+          title?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "topics_module_subject_user_fk"
+            columns: ["module_id", "subject_id", "user_id"]
+            isOneToOne: false
+            referencedRelation: "modules"
+            referencedColumns: ["id", "subject_id", "user_id"]
+          },
+          {
+            foreignKeyName: "topics_template_topic_id_fkey"
+            columns: ["template_topic_id"]
+            isOneToOne: false
+            referencedRelation: "roadmap_template_topics"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       user_learning_goals: {
         Row: {
@@ -236,6 +805,66 @@ export type Database = {
         }
         Relationships: []
       }
+      user_roadmap_enrollments: {
+        Row: {
+          enrolled_at: string
+          id: string
+          learning_path_id: string | null
+          subject_id: string | null
+          template_id: string
+          user_id: string
+          workspace_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          enrolled_at?: string
+          id?: string
+          learning_path_id?: string | null
+          subject_id?: string | null
+          template_id: string
+          user_id: string
+          workspace_id: string
+        }
+        Update: {
+          enrolled_at?: string
+          id?: string
+          learning_path_id?: string | null
+          subject_id?: string | null
+          template_id?: string
+          user_id?: string
+          workspace_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "user_roadmap_enrollments_path_fk"
+            columns: ["learning_path_id", "user_id"]
+            isOneToOne: false
+            referencedRelation: "learning_paths"
+            referencedColumns: ["id", "user_id"]
+          },
+          {
+            foreignKeyName: "user_roadmap_enrollments_subject_fk"
+            columns: ["subject_id", "user_id"]
+            isOneToOne: false
+            referencedRelation: "subjects"
+            referencedColumns: ["id", "user_id"]
+          },
+          {
+            foreignKeyName: "user_roadmap_enrollments_template_id_fkey"
+            columns: ["template_id"]
+            isOneToOne: false
+            referencedRelation: "roadmap_templates"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "user_roadmap_enrollments_workspace_fk"
+            columns: ["workspace_id", "user_id"]
+            isOneToOne: false
+            referencedRelation: "learning_workspaces"
+            referencedColumns: ["id", "owner_id"]
+          },
+        ]
+      }
       user_roles: {
         Row: {
           assigned_at: string
@@ -274,6 +903,10 @@ export type Database = {
         Returns: string
       }
       current_user_role: { Args: Record<PropertyKey, never>; Returns: string }
+      enroll_in_roadmap: {
+        Args: { p_template_id: string; p_workspace_id?: string }
+        Returns: string
+      }
       get_admin_foundation_summary: {
         Args: Record<PropertyKey, never>
         Returns: {
@@ -282,6 +915,10 @@ export type Database = {
           total_users: number
           total_workspaces: number
         }[]
+      }
+      import_syllabus_into_subject: {
+        Args: { p_modules: Json; p_subject_id: string }
+        Returns: Json
       }
       is_admin_or_owner: { Args: Record<PropertyKey, never>; Returns: boolean }
       is_owner: { Args: Record<PropertyKey, never>; Returns: boolean }

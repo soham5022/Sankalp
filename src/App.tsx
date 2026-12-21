@@ -10,6 +10,7 @@ import { ErrorBoundary } from './components/common/ErrorBoundary.tsx'
 import { WorkspaceSkeleton } from './components/ui/Skeleton.tsx'
 import { ToastProvider } from './components/ui/ToastProvider.tsx'
 import { AuthProvider } from './context/AuthContext.tsx'
+import { LearningProvider } from './context/LearningContext.tsx'
 import { PreviewWorkspaceProvider } from './context/PreviewWorkspaceContext.tsx'
 import { LandingPage } from './pages/LandingPage.tsx'
 
@@ -31,8 +32,28 @@ const AuthenticatedDashboardPage = lazy(() =>
   })),
 )
 const AuthenticatedLearningPage = lazy(() =>
-  import('./pages/app/AuthenticatedPlaceholderPages.tsx').then((m) => ({
+  import('./pages/app/AuthenticatedLearningPage.tsx').then((m) => ({
     default: m.AuthenticatedLearningPage,
+  })),
+)
+const AuthenticatedRoadmapsPage = lazy(() =>
+  import('./pages/app/AuthenticatedRoadmapsPage.tsx').then((m) => ({
+    default: m.AuthenticatedRoadmapsPage,
+  })),
+)
+const AuthenticatedSubjectDetailsPage = lazy(() =>
+  import('./pages/app/AuthenticatedSubjectDetailsPage.tsx').then((m) => ({
+    default: m.AuthenticatedSubjectDetailsPage,
+  })),
+)
+const AuthenticatedModuleDetailsPage = lazy(() =>
+  import('./pages/app/AuthenticatedModuleDetailsPage.tsx').then((m) => ({
+    default: m.AuthenticatedModuleDetailsPage,
+  })),
+)
+const AuthenticatedTopicDetailsPage = lazy(() =>
+  import('./pages/app/AuthenticatedTopicDetailsPage.tsx').then((m) => ({
+    default: m.AuthenticatedTopicDetailsPage,
   })),
 )
 const AuthenticatedTasksGoalsPage = lazy(() =>
@@ -252,9 +273,18 @@ export function AppRoutes() {
         >
           <Route index element={<AuthenticatedDashboardPage />} />
           <Route path="learning" element={<AuthenticatedLearningPage />} />
+          <Route path="roadmaps" element={<AuthenticatedRoadmapsPage />} />
           <Route
-            path="roadmaps"
-            element={<AuthenticatedModuleStubPage section="roadmaps" />}
+            path="subjects/:subjectId"
+            element={<AuthenticatedSubjectDetailsPage />}
+          />
+          <Route
+            path="subjects/:subjectId/modules/:moduleId"
+            element={<AuthenticatedModuleDetailsPage />}
+          />
+          <Route
+            path="topics/:topicId"
+            element={<AuthenticatedTopicDetailsPage />}
           />
           <Route
             path="planner"
@@ -326,11 +356,13 @@ export function App() {
       <MotionConfig reducedMotion="user">
         <ToastProvider>
           <AuthProvider>
-            <PreviewWorkspaceProvider>
-              <BrowserRouter>
-                <AppRoutes />
-              </BrowserRouter>
-            </PreviewWorkspaceProvider>
+            <LearningProvider>
+              <PreviewWorkspaceProvider>
+                <BrowserRouter>
+                  <AppRoutes />
+                </BrowserRouter>
+              </PreviewWorkspaceProvider>
+            </LearningProvider>
           </AuthProvider>
         </ToastProvider>
       </MotionConfig>

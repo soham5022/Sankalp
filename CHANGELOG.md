@@ -2,6 +2,16 @@
 
 All notable changes to this project will be documented in this file.
 
+## [0.4.0] — 2026-12-21 (Phase 3: Learning Management & Dynamic Roadmaps)
+
+### Added
+- **Phase 3 Supabase Schema & RLS (`20261221140000_phase3_learning_management.sql`):** Added `roadmap_templates`, `roadmap_template_modules`, `roadmap_template_topics`, `roadmap_template_activities`, `learning_paths`, `subjects`, `modules`, `topics`, `topic_activities`, `user_roadmap_enrollments`, and `topic_progress` with composite ownership foreign keys, RLS policies (`auth.uid()` + read-only global templates for ordinary users), `handle_new_topic_progress` / `sync_topic_progress_timestamps` triggers, `enroll_in_roadmap` (with `23505` duplicate enrollment prevention), `import_syllabus_into_subject`, and 7 starter template shells (`0` topics seeded pending Master Concepts PDF).
+- **Dynamic Learning Context, Metrics & Syllabus Importer:** Built `LearningContext` (`src/context/LearningContext.tsx`), `useLearning`, `src/lib/learningMetrics.ts`, and `src/lib/syllabusImport.ts` supporting CSV (quoted values) and structured outline parsing with preview & confirmation.
+- **Connected Authenticated Learning Workspace (`/app/*`):** Implemented `AuthenticatedLearningPage`, `AuthenticatedRoadmapsPage`, `AuthenticatedSubjectDetailsPage`, `AuthenticatedModuleDetailsPage`, `AuthenticatedTopicDetailsPage` (4-state status persistence, difficulty/priority/duration/prerequisites, activities origin tags, prev/next pagination), `LearningEntityDialogs` (including Academic Mode fields and Syllabus Import), live global search in `AuthenticatedLayout`, and live subject/topic metrics on `AuthenticatedDashboardPage`.
+
+### Verified
+- Executed transactional cross-user PostgreSQL RLS suite (`supabase/tests/02_phase3_learning_rls_security.sql` on remote `gfuzdujvzuqboimelmqe` -> `ALL_PHASE3_RLS_CHECKS_PASSED`), live anon REST checks (`401`/`42501` across all 11 Phase 3 tables), `npm run db:validate` (`4` migrations), `npm run db:types` (`--remote`), `npm run typecheck`, `npm run lint` (`0` errors, `0` warnings), `npm test` (`39` tests across `8` files), `npm run build`, and Playwright E2E (`1 passed` across `360px`–`1920px`).
+
 ## [0.3.0] — 2026-12-15 (Phase 2: Authentication and Database)
 
 ### Added
