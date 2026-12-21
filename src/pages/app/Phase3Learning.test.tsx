@@ -3,10 +3,9 @@ import { MemoryRouter, Route, Routes } from 'react-router-dom'
 import { describe, expect, it, vi } from 'vitest'
 import { ToastProvider } from '../../components/ui/ToastProvider.tsx'
 import { AuthContext, type AuthContextValue } from '../../context/authTypes.ts'
-import {
-  LearningContext,
-  type LearningContextValue,
-} from '../../context/learningTypes.ts'
+import { LearningContext, type LearningContextValue } from '../../context/learningTypes.ts'
+import { PlannerContext, type PlannerContextValue } from '../../context/plannerTypes.ts'
+import { TimerContext, type TimerContextValue } from '../../context/timerTypes.ts'
 import { AuthenticatedDashboardPage } from './AuthenticatedDashboardPage.tsx'
 import { AuthenticatedLearningPage } from './AuthenticatedLearningPage.tsx'
 import { AuthenticatedRoadmapsPage } from './AuthenticatedRoadmapsPage.tsx'
@@ -32,6 +31,8 @@ function makeAuthValue(): AuthContextValue {
       user_id: 'u1',
       timezone: 'Asia/Kolkata',
       daily_study_goal_minutes: 90,
+      daily_topic_goal: 2,
+      weekly_study_goal_minutes: 420,
       theme_preference: 'sunrise-cream',
       learning_language: 'en',
       notification_preferences: {},
@@ -84,6 +85,9 @@ function makeLearningValue(
         status: 'mastered',
         started_at: null,
         completed_at: '2026-12-21T00:00:00Z',
+        confidence_rating: null,
+        last_studied_at: null,
+        total_study_seconds: 0,
         updated_at: '',
       },
     ],
@@ -96,6 +100,9 @@ function makeLearningValue(
         status: 'learning',
         started_at: '2026-12-21T00:00:00Z',
         completed_at: null,
+        confidence_rating: null,
+        last_studied_at: '2026-12-21T00:00:00Z',
+        total_study_seconds: 0,
         updated_at: '',
       },
     ],
@@ -173,6 +180,7 @@ function makeLearningValue(
         estimated_minutes: 30,
         suggested_task: 'Draw process state diagram',
         prerequisites: ['OS Basics'],
+        target_date: null,
         origin_kind: 'custom',
         display_order: 0,
         is_archived: false,
@@ -192,6 +200,7 @@ function makeLearningValue(
         estimated_minutes: 45,
         suggested_task: '',
         prerequisites: ['Process States & PCB'],
+        target_date: null,
         origin_kind: 'imported_syllabus',
         display_order: 1,
         is_archived: false,
@@ -256,6 +265,7 @@ function makeLearningValue(
     setTopicArchived: vi.fn().mockResolvedValue({ ok: true }),
     reorderTopics: vi.fn().mockResolvedValue({ ok: true }),
     setTopicStatus: vi.fn().mockResolvedValue({ ok: true }),
+    setTopicConfidence: vi.fn().mockResolvedValue({ ok: true }),
     createTopicActivity: vi.fn().mockResolvedValue({ ok: true }),
     toggleTopicActivity: vi.fn().mockResolvedValue({ ok: true }),
     deleteTopicActivity: vi.fn().mockResolvedValue({ ok: true }),
@@ -267,6 +277,97 @@ function makeLearningValue(
   }
 }
 
+function makePlannerValue(learningValue: LearningContextValue): PlannerContextValue {
+  const firstTopic = learningValue.topics[1] ?? learningValue.topics[0] ?? null
+  const firstSubject = learningValue.subjects[0] ?? null
+  const firstModule = learningValue.modules[0] ?? null
+  return {
+    loading: false,
+    error: null,
+    sessions: [],
+    dailyGoals: [],
+    activityRecords: [],
+    plannerTasks: [],
+    exams: [],
+    assignments: [],
+    userTimezone: 'Asia/Kolkata',
+    todayDateStr: '2026-12-21',
+    streakSummary: {
+      todayDateStr: '2026-12-21',
+      currentStreak: 0,
+      longestStreak: 0,
+      todayMinutes: 0,
+      todayStudySeconds: 0,
+      weeklyMinutes: 0,
+      totalStudySeconds: 0,
+      dailyMinutesTarget: 90,
+      dailyTopicsTarget: 2,
+      weeklyMinutesTarget: 420,
+      todayTopicsCompleted: 0,
+      dailyMinutesPercent: 0,
+      dailyTopicsPercent: 0,
+      dailyGoalPercent: 0,
+      weeklyGoalPercent: 0,
+      qualifyingDatesCount: 0,
+      weeklyActivitySeries: [
+        { dateStr: '2026-12-21', day: 'Mon', minutes: 0, hours: 0, target: 1.5 },
+      ],
+    },
+    continueRecommendation:
+      firstTopic && firstSubject && firstModule
+        ? {
+            topic: firstTopic,
+            subject: firstSubject,
+            mod: firstModule,
+            status: 'learning',
+            reason: 'Resume your last studied topic',
+            prerequisitesMet: true,
+          }
+        : null,
+    examPriorities: [],
+    refreshPlannerData: vi.fn().mockResolvedValue(undefined),
+    createPlannerTask: vi.fn().mockResolvedValue({ ok: true, data: 'pt1' }),
+    updatePlannerTask: vi.fn().mockResolvedValue({ ok: true }),
+    togglePlannerTaskComplete: vi.fn().mockResolvedValue({ ok: true }),
+    reschedulePlannerTask: vi.fn().mockResolvedValue({ ok: true }),
+    deletePlannerTask: vi.fn().mockResolvedValue({ ok: true }),
+    saveGeneratedPlan: vi.fn().mockResolvedValue({ ok: true, data: 1 }),
+    createExamSchedule: vi.fn().mockResolvedValue({ ok: true, data: 'ex1' }),
+    updateExamSchedule: vi.fn().mockResolvedValue({ ok: true }),
+    deleteExamSchedule: vi.fn().mockResolvedValue({ ok: true }),
+    createAssignment: vi.fn().mockResolvedValue({ ok: true, data: 'as1' }),
+    updateAssignment: vi.fn().mockResolvedValue({ ok: true }),
+    deleteAssignment: vi.fn().mockResolvedValue({ ok: true }),
+    updateDailyGoalTargets: vi.fn().mockResolvedValue({ ok: true }),
+  }
+}
+
+function makeTimerValue(): TimerContextValue {
+  return {
+    activeTimer: null,
+    elapsedSeconds: 0,
+    remainingSeconds: null,
+    breakEndsAtMs: null,
+    breakRemainingSeconds: 0,
+    modalOpen: false,
+    prefillSubjectId: null,
+    prefillTopicId: null,
+    prefillMode: null,
+    saving: false,
+    openTimerModal: vi.fn(),
+    closeTimerModal: vi.fn(),
+    startSession: vi.fn().mockResolvedValue({ ok: true }),
+    pauseSession: vi.fn().mockResolvedValue(undefined),
+    resumeSession: vi.fn().mockResolvedValue(undefined),
+    finishAndSaveSession: vi.fn().mockResolvedValue({ ok: true }),
+    discardSession: vi.fn().mockResolvedValue(undefined),
+    updateSessionNotes: vi.fn(),
+    toggleSoundEnabled: vi.fn(),
+    toggleDistractionFree: vi.fn(),
+    skipBreak: vi.fn(),
+  }
+}
+
 function renderWithProviders(
   route: string,
   learningValue: LearningContextValue = makeLearningValue(),
@@ -275,21 +376,25 @@ function renderWithProviders(
     <ToastProvider>
       <AuthContext.Provider value={makeAuthValue()}>
         <LearningContext.Provider value={learningValue}>
-          <MemoryRouter initialEntries={[route]}>
-            <Routes>
-              <Route path="/app" element={<AuthenticatedDashboardPage />} />
-              <Route path="/app/learning" element={<AuthenticatedLearningPage />} />
-              <Route path="/app/roadmaps" element={<AuthenticatedRoadmapsPage />} />
-              <Route
-                path="/app/subjects/:subjectId"
-                element={<AuthenticatedSubjectDetailsPage />}
-              />
-              <Route
-                path="/app/topics/:topicId"
-                element={<AuthenticatedTopicDetailsPage />}
-              />
-            </Routes>
-          </MemoryRouter>
+          <PlannerContext.Provider value={makePlannerValue(learningValue)}>
+            <TimerContext.Provider value={makeTimerValue()}>
+              <MemoryRouter initialEntries={[route]}>
+                <Routes>
+                  <Route path="/app" element={<AuthenticatedDashboardPage />} />
+                  <Route path="/app/learning" element={<AuthenticatedLearningPage />} />
+                  <Route path="/app/roadmaps" element={<AuthenticatedRoadmapsPage />} />
+                  <Route
+                    path="/app/subjects/:subjectId"
+                    element={<AuthenticatedSubjectDetailsPage />}
+                  />
+                  <Route
+                    path="/app/topics/:topicId"
+                    element={<AuthenticatedTopicDetailsPage />}
+                  />
+                </Routes>
+              </MemoryRouter>
+            </TimerContext.Provider>
+          </PlannerContext.Provider>
         </LearningContext.Provider>
       </AuthContext.Provider>
     </ToastProvider>,

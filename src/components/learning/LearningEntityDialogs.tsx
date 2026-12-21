@@ -597,6 +597,7 @@ export function TopicFormDialog({
   const [prerequisitesInput, setPrerequisitesInput] = useState(
     initialTopic?.prerequisites?.join(', ') ?? '',
   )
+  const [targetDate, setTargetDate] = useState(initialTopic?.target_date ?? '')
   const [saving, setSaving] = useState(false)
 
   const handleSubmit = async (e: FormEvent) => {
@@ -626,6 +627,7 @@ export function TopicFormDialog({
           estimatedMinutes: clampedMins,
           suggestedTask,
           prerequisites,
+          targetDate: targetDate.trim() ? targetDate.trim() : null,
         })
       : await createTopic({
           subjectId,
@@ -637,6 +639,7 @@ export function TopicFormDialog({
           estimatedMinutes: clampedMins,
           suggestedTask,
           prerequisites,
+          targetDate: targetDate.trim() ? targetDate.trim() : null,
         })
     setSaving(false)
 
@@ -720,12 +723,20 @@ export function TopicFormDialog({
           onChange={(e) => setSuggestedTask(e.target.value)}
         />
 
-        <Input
-          label="Prerequisites (comma-separated, optional)"
-          placeholder="e.g., BFS, Binary Heap"
-          value={prerequisitesInput}
-          onChange={(e) => setPrerequisitesInput(e.target.value)}
-        />
+        <div className="grid gap-4 sm:grid-cols-2">
+          <Input
+            label="Prerequisites (comma-separated, optional)"
+            placeholder="e.g., BFS, Binary Heap"
+            value={prerequisitesInput}
+            onChange={(e) => setPrerequisitesInput(e.target.value)}
+          />
+          <Input
+            label="Target Deadline (optional)"
+            type="date"
+            value={targetDate}
+            onChange={(e) => setTargetDate(e.target.value)}
+          />
+        </div>
 
         <div className="flex justify-end gap-2.5 pt-2">
           <Button type="button" variant="ghost" onClick={onClose}>

@@ -70,6 +70,162 @@ export type Database = {
         }
         Relationships: []
       }
+      assignments: {
+        Row: {
+          created_at: string
+          due_date: string
+          id: string
+          notes: string
+          status: string
+          subject_id: string | null
+          submission_kind: string
+          title: string
+          updated_at: string
+          user_id: string
+          workspace_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          due_date: string
+          id?: string
+          notes?: string
+          status?: string
+          subject_id?: string | null
+          submission_kind?: string
+          title: string
+          updated_at?: string
+          user_id: string
+          workspace_id: string
+        }
+        Update: {
+          created_at?: string
+          due_date?: string
+          id?: string
+          notes?: string
+          status?: string
+          subject_id?: string | null
+          submission_kind?: string
+          title?: string
+          updated_at?: string
+          user_id?: string
+          workspace_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "assignments_subject_user_fk"
+            columns: ["subject_id", "user_id"]
+            isOneToOne: false
+            referencedRelation: "subjects"
+            referencedColumns: ["id", "user_id"]
+          },
+          {
+            foreignKeyName: "assignments_workspace_owner_fk"
+            columns: ["workspace_id", "user_id"]
+            isOneToOne: false
+            referencedRelation: "learning_workspaces"
+            referencedColumns: ["id", "owner_id"]
+          },
+        ]
+      }
+      daily_goals: {
+        Row: {
+          completed_minutes: number
+          completed_topics: number
+          created_at: string
+          goal_date: string
+          id: string
+          qualifies_for_streak: boolean
+          target_minutes: number
+          target_topics: number
+          updated_at: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          completed_minutes?: number
+          completed_topics?: number
+          created_at?: string
+          goal_date: string
+          id?: string
+          qualifies_for_streak?: boolean
+          target_minutes?: number
+          target_topics?: number
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          completed_minutes?: number
+          completed_topics?: number
+          created_at?: string
+          goal_date?: string
+          id?: string
+          qualifies_for_streak?: boolean
+          target_minutes?: number
+          target_topics?: number
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
+      exam_schedules: {
+        Row: {
+          created_at: string
+          exam_date: string
+          exam_name: string
+          id: string
+          notes: string
+          preparation_status: string
+          subject_id: string | null
+          syllabus_coverage: string
+          updated_at: string
+          user_id: string
+          workspace_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          exam_date: string
+          exam_name: string
+          id?: string
+          notes?: string
+          preparation_status?: string
+          subject_id?: string | null
+          syllabus_coverage?: string
+          updated_at?: string
+          user_id: string
+          workspace_id: string
+        }
+        Update: {
+          created_at?: string
+          exam_date?: string
+          exam_name?: string
+          id?: string
+          notes?: string
+          preparation_status?: string
+          subject_id?: string | null
+          syllabus_coverage?: string
+          updated_at?: string
+          user_id?: string
+          workspace_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "exam_schedules_subject_user_fk"
+            columns: ["subject_id", "user_id"]
+            isOneToOne: false
+            referencedRelation: "subjects"
+            referencedColumns: ["id", "user_id"]
+          },
+          {
+            foreignKeyName: "exam_schedules_workspace_owner_fk"
+            columns: ["workspace_id", "user_id"]
+            isOneToOne: false
+            referencedRelation: "learning_workspaces"
+            referencedColumns: ["id", "owner_id"]
+          },
+        ]
+      }
       learning_paths: {
         Row: {
           branch: string
@@ -233,6 +389,92 @@ export type Database = {
           user_id?: string
         }
         Relationships: []
+      }
+      planner_tasks: {
+        Row: {
+          completed_at: string | null
+          created_at: string
+          description: string
+          duration_minutes: number
+          focus_type: string
+          id: string
+          is_generated: boolean
+          planned_date: string
+          priority: string
+          recurrence_rule: string
+          start_time: string | null
+          status: string
+          subject_id: string | null
+          title: string
+          topic_id: string | null
+          updated_at: string
+          user_id: string
+          workspace_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          completed_at?: string | null
+          created_at?: string
+          description?: string
+          duration_minutes?: number
+          focus_type?: string
+          id?: string
+          is_generated?: boolean
+          planned_date: string
+          priority?: string
+          recurrence_rule?: string
+          start_time?: string | null
+          status?: string
+          subject_id?: string | null
+          title: string
+          topic_id?: string | null
+          updated_at?: string
+          user_id: string
+          workspace_id: string
+        }
+        Update: {
+          completed_at?: string | null
+          created_at?: string
+          description?: string
+          duration_minutes?: number
+          focus_type?: string
+          id?: string
+          is_generated?: boolean
+          planned_date?: string
+          priority?: string
+          recurrence_rule?: string
+          start_time?: string | null
+          status?: string
+          subject_id?: string | null
+          title?: string
+          topic_id?: string | null
+          updated_at?: string
+          user_id?: string
+          workspace_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "planner_tasks_subject_user_fk"
+            columns: ["subject_id", "user_id"]
+            isOneToOne: false
+            referencedRelation: "subjects"
+            referencedColumns: ["id", "user_id"]
+          },
+          {
+            foreignKeyName: "planner_tasks_topic_user_fk"
+            columns: ["topic_id", "user_id"]
+            isOneToOne: false
+            referencedRelation: "topics"
+            referencedColumns: ["id", "user_id"]
+          },
+          {
+            foreignKeyName: "planner_tasks_workspace_owner_fk"
+            columns: ["workspace_id", "user_id"]
+            isOneToOne: false
+            referencedRelation: "learning_workspaces"
+            referencedColumns: ["id", "owner_id"]
+          },
+        ]
       }
       profiles: {
         Row: {
@@ -465,6 +707,117 @@ export type Database = {
         }
         Relationships: []
       }
+      study_activity_records: {
+        Row: {
+          activity_date: string
+          activity_type: string
+          created_at: string
+          id: string
+          minutes_spent: number
+          source_id: string | null
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          activity_date: string
+          activity_type: string
+          created_at?: string
+          id?: string
+          minutes_spent?: number
+          source_id?: string | null
+          user_id: string
+        }
+        Update: {
+          activity_date?: string
+          activity_type?: string
+          created_at?: string
+          id?: string
+          minutes_spent?: number
+          source_id?: string | null
+          user_id?: string
+        }
+        Relationships: []
+      }
+      study_sessions: {
+        Row: {
+          actual_duration_seconds: number
+          client_session_key: string | null
+          created_at: string
+          ended_at: string | null
+          id: string
+          local_study_date: string
+          mode: string
+          notes: string
+          planned_duration_seconds: number | null
+          started_at: string
+          status: string
+          subject_id: string | null
+          topic_id: string | null
+          updated_at: string
+          user_id: string
+          workspace_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          actual_duration_seconds?: number
+          client_session_key?: string | null
+          created_at?: string
+          ended_at?: string | null
+          id?: string
+          local_study_date: string
+          mode?: string
+          notes?: string
+          planned_duration_seconds?: number | null
+          started_at?: string
+          status?: string
+          subject_id?: string | null
+          topic_id?: string | null
+          updated_at?: string
+          user_id: string
+          workspace_id: string
+        }
+        Update: {
+          actual_duration_seconds?: number
+          client_session_key?: string | null
+          created_at?: string
+          ended_at?: string | null
+          id?: string
+          local_study_date?: string
+          mode?: string
+          notes?: string
+          planned_duration_seconds?: number | null
+          started_at?: string
+          status?: string
+          subject_id?: string | null
+          topic_id?: string | null
+          updated_at?: string
+          user_id?: string
+          workspace_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "study_sessions_subject_user_fk"
+            columns: ["subject_id", "user_id"]
+            isOneToOne: false
+            referencedRelation: "subjects"
+            referencedColumns: ["id", "user_id"]
+          },
+          {
+            foreignKeyName: "study_sessions_topic_user_fk"
+            columns: ["topic_id", "user_id"]
+            isOneToOne: false
+            referencedRelation: "topics"
+            referencedColumns: ["id", "user_id"]
+          },
+          {
+            foreignKeyName: "study_sessions_workspace_owner_fk"
+            columns: ["workspace_id", "user_id"]
+            isOneToOne: false
+            referencedRelation: "learning_workspaces"
+            referencedColumns: ["id", "owner_id"]
+          },
+        ]
+      }
       subjects: {
         Row: {
           accent: string
@@ -614,29 +967,38 @@ export type Database = {
       topic_progress: {
         Row: {
           completed_at: string | null
+          confidence_rating: number | null
           id: string
+          last_studied_at: string | null
           started_at: string | null
           status: string
           topic_id: string
+          total_study_seconds: number
           updated_at: string
           user_id: string
         }
         ComputedFields: never
         Insert: {
           completed_at?: string | null
+          confidence_rating?: number | null
           id?: string
+          last_studied_at?: string | null
           started_at?: string | null
           status?: string
           topic_id: string
+          total_study_seconds?: number
           updated_at?: string
           user_id: string
         }
         Update: {
           completed_at?: string | null
+          confidence_rating?: number | null
           id?: string
+          last_studied_at?: string | null
           started_at?: string | null
           status?: string
           topic_id?: string
+          total_study_seconds?: number
           updated_at?: string
           user_id?: string
         }
@@ -665,6 +1027,7 @@ export type Database = {
           priority: string
           subject_id: string
           suggested_task: string
+          target_date: string | null
           template_topic_id: string | null
           title: string
           updated_at: string
@@ -685,6 +1048,7 @@ export type Database = {
           priority?: string
           subject_id: string
           suggested_task?: string
+          target_date?: string | null
           template_topic_id?: string | null
           title: string
           updated_at?: string
@@ -704,6 +1068,7 @@ export type Database = {
           priority?: string
           subject_id?: string
           suggested_task?: string
+          target_date?: string | null
           template_topic_id?: string | null
           title?: string
           updated_at?: string
@@ -775,33 +1140,39 @@ export type Database = {
         Row: {
           created_at: string
           daily_study_goal_minutes: number
+          daily_topic_goal: number
           learning_language: string
           notification_preferences: NonNullable<Json>
           theme_preference: string
           timezone: string
           updated_at: string
           user_id: string
+          weekly_study_goal_minutes: number
         }
         ComputedFields: never
         Insert: {
           created_at?: string
           daily_study_goal_minutes?: number
+          daily_topic_goal?: number
           learning_language?: string
           notification_preferences?: NonNullable<Json>
           theme_preference?: string
           timezone?: string
           updated_at?: string
           user_id: string
+          weekly_study_goal_minutes?: number
         }
         Update: {
           created_at?: string
           daily_study_goal_minutes?: number
+          daily_topic_goal?: number
           learning_language?: string
           notification_preferences?: NonNullable<Json>
           theme_preference?: string
           timezone?: string
           updated_at?: string
           user_id?: string
+          weekly_study_goal_minutes?: number
         }
         Relationships: []
       }
@@ -899,6 +1270,21 @@ export type Database = {
           p_purposes?: string[]
           p_workspace_name?: string
           p_workspace_type?: string
+        }
+        Returns: string
+      }
+      complete_study_session: {
+        Args: {
+          p_actual_duration_seconds?: number
+          p_client_session_key?: string
+          p_local_study_date?: string
+          p_mode?: string
+          p_notes?: string
+          p_planned_duration_seconds?: number
+          p_session_id?: string
+          p_subject_id?: string
+          p_topic_id?: string
+          p_workspace_id?: string
         }
         Returns: string
       }

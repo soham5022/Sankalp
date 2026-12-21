@@ -2,6 +2,16 @@
 
 All notable changes to this project will be documented in this file.
 
+## [0.5.0] — 2026-12-21 (Phase 4: Progress Tracking & Smart Study Planner)
+
+### Added
+- **Phase 4 Database Schema, Ownership RLS & Session RPC (`20261221160000_phase4_progress_and_planner.sql`):** Extended `user_preferences` (`daily_topic_goal`, `weekly_study_goal_minutes`), `topics` (`target_date`), and `topic_progress` (`confidence_rating`, `last_studied_at`, `total_study_seconds`); added `study_sessions`, `daily_goals`, `study_activity_records`, `planner_tasks`, `exam_schedules`, and `assignments` with composite ownership foreign keys, partial unique live-session/idempotency constraints, RLS policies (`auth.uid()`), and atomic `complete_study_session` RPC.
+- **Timezone, Progress & Deterministic Scheduling Utilities:** Added `src/lib/dateTimezone.ts`, `src/lib/progressStats.ts` (`computeDetailedProgressStats`, `computeStreaksAndGoals`, `recommendContinueLearning`), `src/lib/smartPlanner.ts` (`generateSmartStudyPlan`, `computeAcademicExamPriorities`), and `src/lib/timerStorage.ts`.
+- **Contexts, Study Timer & Planner Pages (`/app/planner`, `/app/tasks`):** Implemented `PlannerContext`, `TimerContext`, `StudyTimerModal` (Pomodoro 25/5 & 50/10, Stopwatch, Custom Focus, Distraction-Free overlay, completion chime, wall-clock refresh recovery), `AuthenticatedPlannerPage` (`SmartPlanGeneratorDialog`, `InteractiveCalendarView`, `AcademicPlannerSection`), `AuthenticatedTasksGoalsPage`, topic confidence rating & focus launcher in `AuthenticatedTopicDetailsPage`, and connected `AuthenticatedDashboardPage` (real streaks, daily/weekly goals, today's study plan, exam/deadline countdowns, Continue Learning, and live `WeeklyStudyChart`).
+
+### Verified
+- Executed transactional cross-user PostgreSQL RLS suite (`supabase/tests/03_phase4_planner_rls_security.sql` on remote `gfuzdujvzuqboimelmqe` -> `ALL_PHASE4_RLS_CHECKS_PASSED`), `npx supabase db advisors --remote`, live anon REST checks (`401`/`42501` across all 6 Phase 4 tables), `npm run db:validate` (`5` migrations), `npm run db:types` (`--remote`), `npm run typecheck`, `npm run lint` (`0` errors, `0` warnings across 129 files), `npm test` (`55` tests across `12` files), `npm run build`, and Playwright E2E (`1 passed` across `360px`–`1920px`).
+
 ## [0.4.0] — 2026-12-21 (Phase 3: Learning Management & Dynamic Roadmaps)
 
 ### Added

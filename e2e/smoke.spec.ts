@@ -87,6 +87,8 @@ test.describe('Sankalp Phase 2 Auth, Guard & Refined UI E2E Suite', () => {
       '/app',
       '/app/learning',
       '/app/roadmaps',
+      '/app/planner',
+      '/app/tasks',
       '/app/subjects/demo-id',
       '/app/topics/demo-topic',
       '/admin',

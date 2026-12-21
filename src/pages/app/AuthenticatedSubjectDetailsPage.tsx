@@ -10,6 +10,7 @@ import {
   GraduationCap,
   Layers,
   Pencil,
+  Play,
   Plus,
 } from 'lucide-react'
 import { useMemo, useState } from 'react'
@@ -31,16 +32,18 @@ import { ProgressBar } from '../../components/ui/ProgressBar.tsx'
 import { ProgressRing } from '../../components/ui/ProgressRing.tsx'
 import { SUBJECT_ACCENT_STYLES } from '../../config/theme.ts'
 import { useLearning } from '../../hooks/useLearning.ts'
+import { useTimer } from '../../hooks/useTimer.ts'
 import { useToast } from '../../hooks/useToast.ts'
 import {
   buildReorderUpdates,
-  computeTopicCompletionStats,
   getTopicStatusMeta,
   normalizeSubjectAccent,
   normalizeTopicStatus,
   type ModuleRow,
 } from '../../lib/learningMetrics.ts'
+import { computeDetailedProgressStats } from '../../lib/progressStats.ts'
 import type { LearningSubject } from '../../types/learning.ts'
+import { formatDurationLabel } from '../../utils/time.ts'
 
 export function AuthenticatedSubjectDetailsPage() {
   const { subjectId } = useParams<{ subjectId: string }>()
@@ -77,8 +80,10 @@ export function AuthenticatedSubjectDetailsPage() {
     [subject?.id, topics],
   )
 
+  const { openTimerModal } = useTimer()
+
   const stats = useMemo(
-    () => computeTopicCompletionStats(subjectTopics, topicProgressByTopicId),
+    () => computeDetailedProgressStats(subjectTopics, topicProgressByTopicId),
     [subjectTopics, topicProgressByTopicId],
   )
 
@@ -138,6 +143,14 @@ export function AuthenticatedSubjectDetailsPage() {
         badge={<Badge tone={styles.badgeTone}>{subject.category}</Badge>}
         actions={
           <div className="flex flex-wrap items-center gap-2">
+            <Button
+              variant="secondary"
+              size="sm"
+              leftIcon={<Play className="h-4 w-4" aria-hidden="true" />}
+              onClick={() => openTimerModal({ subjectId: subject.id })}
+            >
+              Focus Session
+            </Button>
             <Button
               variant="outline"
               size="sm"
@@ -221,7 +234,11 @@ export function AuthenticatedSubjectDetailsPage() {
             </p>
             <p className="text-xs text-text-secondary">
               {stats.learningCount} learning · {stats.learnedCount} learned ·{' '}
-              {stats.masteredCount} mastered
+              {stats.masteredCount} mastered · {stats.remainingTopics} remaining (
+              {formatDurationLabel(stats.remainingEstimatedMinutes)} est.)
+              {stats.actualStudySeconds > 0
+                ? ` · ${formatDurationLabel(Math.max(1, Math.round(stats.actualStudySeconds / 60)))} studied`
+                : ''}
             </p>
             <div className="w-60 max-w-full pt-1">
               <ProgressBar value={stats.completionPercent} label={subject.title} />
@@ -299,7 +316,7 @@ export function AuthenticatedSubjectDetailsPage() {
               const modTopics = topics.filter(
                 (t) => t.module_id === mod.id && !t.is_archived,
               )
-              const modStats = computeTopicCompletionStats(
+              const modStats = computeDetailedProgressStats(
                 modTopics,
                 topicProgressByTopicId,
               )
@@ -319,7 +336,11 @@ export function AuthenticatedSubjectDetailsPage() {
                         {mod.is_archived ? <Badge tone="cream">Archived</Badge> : null}
                       </div>
                       <span className="text-xs font-medium text-text-secondary">
-                        {modStats.completedTopics} / {modStats.totalTopics} completed
+                        {modStats.completedTopics}/{modStats.totalTopics} done ·{' '}
+                        {modStats.masteredCount} mastered
+                        {modStats.remainingEstimatedMinutes > 0
+                          ? ` · ${formatDurationLabel(modStats.remainingEstimatedMinutes)} left`
+                          : ''}
                       </span>
                     </div>
 

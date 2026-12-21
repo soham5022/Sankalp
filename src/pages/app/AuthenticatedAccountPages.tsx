@@ -69,6 +69,8 @@ export function RealSettingsPage() {
   const supabase = getSupabaseClient()
 
   const [goalMinutesDraft, setGoalMinutes] = useState<string | null>(null)
+  const [dailyTopicDraft, setDailyTopicDraft] = useState<string | null>(null)
+  const [weeklyMinutesDraft, setWeeklyMinutesDraft] = useState<string | null>(null)
   const [timezoneDraft, setTimezone] = useState<string | null>(null)
   const [languageDraft, setLearningLanguage] = useState<string | null>(null)
   const [themeDraft, setThemePreference] = useState<string | null>(null)
@@ -78,6 +80,10 @@ export function RealSettingsPage() {
 
   const goalMinutes =
     goalMinutesDraft ?? String(preferences?.daily_study_goal_minutes ?? 60)
+  const dailyTopics =
+    dailyTopicDraft ?? String(preferences?.daily_topic_goal ?? 2)
+  const weeklyMinutes =
+    weeklyMinutesDraft ?? String(preferences?.weekly_study_goal_minutes ?? 420)
   const timezone = timezoneDraft ?? preferences?.timezone ?? 'Asia/Kolkata'
   const learningLanguage =
     languageDraft ?? preferences?.learning_language ?? 'en'
@@ -98,11 +104,29 @@ export function RealSettingsPage() {
           ? 720
           : parsed
 
+    const parsedTopics = Number.parseInt(dailyTopics, 10)
+    const clampedTopics =
+      Number.isNaN(parsedTopics) || parsedTopics < 1
+        ? 1
+        : parsedTopics > 50
+          ? 50
+          : parsedTopics
+
+    const parsedWeekly = Number.parseInt(weeklyMinutes, 10)
+    const clampedWeekly =
+      Number.isNaN(parsedWeekly) || parsedWeekly < 30
+        ? 30
+        : parsedWeekly > 5040
+          ? 5040
+          : parsedWeekly
+
     setSaving(true)
     const { error } = await supabase
       .from('user_preferences')
       .update({
         daily_study_goal_minutes: clampedGoal,
+        daily_topic_goal: clampedTopics,
+        weekly_study_goal_minutes: clampedWeekly,
         timezone,
         learning_language: learningLanguage,
         theme_preference: themePreference,
@@ -126,6 +150,8 @@ export function RealSettingsPage() {
 
     await refreshUserData()
     setGoalMinutes(null)
+    setDailyTopicDraft(null)
+    setWeeklyMinutesDraft(null)
     setTimezone(null)
     setLearningLanguage(null)
     setThemePreference(null)
@@ -168,14 +194,32 @@ export function RealSettingsPage() {
               </h2>
             </div>
 
-            <Input
-              label="Daily Study Target (minutes)"
-              type="number"
-              min={10}
-              max={720}
-              value={goalMinutes}
-              onChange={(e) => setGoalMinutes(e.target.value)}
-            />
+            <div className="grid gap-3 sm:grid-cols-3">
+              <Input
+                label="Daily Study Target (min)"
+                type="number"
+                min={10}
+                max={720}
+                value={goalMinutes}
+                onChange={(e) => setGoalMinutes(e.target.value)}
+              />
+              <Input
+                label="Daily Topic Target"
+                type="number"
+                min={1}
+                max={50}
+                value={dailyTopics}
+                onChange={(e) => setDailyTopicDraft(e.target.value)}
+              />
+              <Input
+                label="Weekly Target (min)"
+                type="number"
+                min={30}
+                max={5040}
+                value={weeklyMinutes}
+                onChange={(e) => setWeeklyMinutesDraft(e.target.value)}
+              />
+            </div>
 
             <Select
               label="Primary Timezone"
@@ -532,7 +576,7 @@ export function RealHelpPage() {
       <PageHeader
         title="Help & Roadmap"
         subtitle="What is active in your Sankalp account right now, and upcoming phases."
-        badge={<Badge tone="orange">Phase 3 Active</Badge>}
+        badge={<Badge tone="orange">Phase 4 Active</Badge>}
       />
 
       <div className="grid gap-6 md:grid-cols-2">
@@ -540,14 +584,14 @@ export function RealHelpPage() {
           <div className="flex items-center gap-2">
             <HelpCircle className="h-4.5 w-4.5 text-orange-deep" aria-hidden="true" />
             <h2 className="font-display text-lg font-bold text-navy-ink">
-              Active in Phases 2 &amp; 3
+              Active in Phases 2–4
             </h2>
           </div>
           <ul className="space-y-2 text-sm text-navy-700">
             <li>• Dynamic hierarchy: Workspace → Learning Path → Subject → Module → Topic</li>
-            <li>• Reusable Starter Roadmaps with private isolated enrollment</li>
-            <li>• Academic Mode (Degree, Branch, Semester, Code) &amp; Text/CSV Syllabus Import</li>
-            <li>• 4-state Topic Status tracking (Not Started, Learning, Learned, Mastered)</li>
+            <li>• Study Timer (Pomodoro 25/5 &amp; 50/10, Stopwatch, Custom Focus) with refresh recovery</li>
+            <li>• Smart Study Planner, Timezone Calendar, Exam Countdowns &amp; Academic Submissions</li>
+            <li>• Daily/Weekly Study Targets, Local-Date Streaks, Confidence Ratings &amp; Continue Learning</li>
             <li>• Supabase Auth, RLS workspace isolation, Avatar Storage &amp; Settings sync</li>
           </ul>
           <div className="pt-2">
@@ -565,7 +609,7 @@ export function RealHelpPage() {
             Upcoming Roadmap Phases
           </h2>
           <ul className="space-y-2 text-sm text-text-secondary">
-            <li>• Phase 4: Persistent study timer logs, streaks &amp; weekly planner</li>
+            <li>• Phase 5: Practice sets, notes, resources &amp; spaced revision</li>
             <li>• Phase 5: Practice sets, notes, resources &amp; spaced revision</li>
             <li>• Phase 6: Projects milestone tracker &amp; personal analytics</li>
             <li>• Phase 7: Protected owner admin dashboard &amp; Excel/CSV export</li>

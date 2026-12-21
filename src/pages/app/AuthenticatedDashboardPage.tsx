@@ -3,29 +3,29 @@ import {
   BookOpen,
   CalendarClock,
   Check,
+  CheckCircle2,
+  Circle,
   Clock,
   Compass,
   Flame,
   FolderGit2,
   GraduationCap,
   Layers,
-  Pause,
   Play,
   Plus,
   RefreshCw,
-  RotateCcw,
   Target,
   TrendingUp,
 } from 'lucide-react'
 import { motion } from 'motion/react'
-import { useEffect, useMemo, useState, type FormEvent } from 'react'
+import { lazy, Suspense, useMemo, useState, type FormEvent } from 'react'
 import { Link } from 'react-router-dom'
 import dashboardSunriseImg from '../../assets/dashboard-sunrise-banner.jpg'
 import motivationSunriseImg from '../../assets/motivation-peak-sunrise.jpg'
 import { SankalpLogo } from '../../components/brand/SankalpLogo.tsx'
 import { SubjectFormDialog } from '../../components/learning/LearningEntityDialogs.tsx'
 import { SubjectIcon } from '../../components/learning/SubjectIcon.tsx'
-import { Badge } from '../../components/ui/Badge.tsx'
+import { Badge, type BadgeTone } from '../../components/ui/Badge.tsx'
 import { Button } from '../../components/ui/Button.tsx'
 import { buttonClassName } from '../../components/ui/buttonStyles.ts'
 import { Card } from '../../components/ui/Card.tsx'
@@ -35,25 +35,39 @@ import { Input } from '../../components/ui/Input.tsx'
 import { ProgressBar } from '../../components/ui/ProgressBar.tsx'
 import { ProgressRing } from '../../components/ui/ProgressRing.tsx'
 import { Select } from '../../components/ui/Select.tsx'
+import { Skeleton } from '../../components/ui/Skeleton.tsx'
 import { StatCard } from '../../components/ui/StatCard.tsx'
 import { SUBJECT_ACCENT_STYLES } from '../../config/theme.ts'
 import { useAuth } from '../../hooks/useAuth.ts'
 import { useLearning } from '../../hooks/useLearning.ts'
+import { usePlanner } from '../../hooks/usePlanner.ts'
+import { useTimer } from '../../hooks/useTimer.ts'
 import { useToast } from '../../hooks/useToast.ts'
 import {
-  computeTopicCompletionStats,
-  findContinueLearningTopic,
+  diffDaysBetween,
+  formatCountdownLabel,
+  formatShortDateLabel,
+} from '../../lib/dateTimezone.ts'
+import {
+  isTopicCompleted,
   normalizeSubjectAccent,
+  normalizeTopicStatus,
 } from '../../lib/learningMetrics.ts'
+import { computeDetailedProgressStats } from '../../lib/progressStats.ts'
 import { getSupabaseClient } from '../../lib/supabase.ts'
 import type { LearningSubject } from '../../types/learning.ts'
 import { formatDurationLabel } from '../../utils/time.ts'
+
+const WeeklyStudyChart = lazy(() =>
+  import('../../components/charts/WeeklyStudyChart.tsx').then((m) => ({
+    default: m.WeeklyStudyChart,
+  })),
+)
 
 export function AuthenticatedDashboardPage() {
   const {
     user,
     profile,
-    preferences,
     workspaces,
     goals,
     refreshUserData,
@@ -64,12 +78,19 @@ export function AuthenticatedDashboardPage() {
     topics,
     topicProgressByTopicId,
   } = useLearning()
+  const {
+    plannerTasks,
+    exams,
+    assignments,
+    streakSummary,
+    continueRecommendation,
+    todayDateStr,
+    userTimezone,
+    togglePlannerTaskComplete,
+  } = usePlanner()
+  const { openTimerModal } = useTimer()
   const { showToast } = useToast()
   const supabase = getSupabaseClient()
-
-  const [sessionModalOpen, setSessionModalOpen] = useState(false)
-  const [sessionSeconds, setSessionSeconds] = useState(25 * 60)
-  const [sessionActive, setSessionActive] = useState(false)
 
   const [addSubjectOpen, setAddSubjectOpen] = useState(false)
 
@@ -81,14 +102,6 @@ export function AuthenticatedDashboardPage() {
   const [savingGoal, setSavingGoal] = useState(false)
 
   const effectiveGoalWorkspaceId = goalWorkspaceId || workspaces[0]?.id || ''
-
-  useEffect(() => {
-    if (!sessionActive) return
-    const timer = window.setInterval(() => {
-      setSessionSeconds((prev) => (prev > 0 ? prev - 1 : 0))
-    }, 1000)
-    return () => window.clearInterval(timer)
-  }, [sessionActive])
 
   const activeSubjects = useMemo(
     () => subjects.filter((s) => !s.is_archived),
@@ -106,21 +119,96 @@ export function AuthenticatedDashboardPage() {
     [activeSubjectIds, topics],
   )
   const overallStats = useMemo(
-    () => computeTopicCompletionStats(activeTopics, topicProgressByTopicId),
+    () => computeDetailedProgressStats(activeTopics, topicProgressByTopicId),
     [activeTopics, topicProgressByTopicId],
   )
-  const continueTopic = useMemo(
-    () => findContinueLearningTopic(activeTopics, topicProgressByTopicId),
-    [activeTopics, topicProgressByTopicId],
+  const continueTopic = continueRecommendation?.topic ?? null
+
+  const todayTasks = useMemo(
+    () => plannerTasks.filter((t) => t.planned_date === todayDateStr),
+    [plannerTasks, todayDateStr],
   )
 
-  const dailyGoalMinutes = preferences?.daily_study_goal_minutes ?? 60
-  const activeGoals = goals.filter((g) => g.status === 'active')
+  const upcomingDeadlines = useMemo(() => {
+    const items: {
+      id: string
+      title: string
+      kind: string
+      dateStr: string
+      daysUntil: number
+      tone: BadgeTone
+      href: string
+    }[] = []
+
+    for (const exam of exams) {
+      if (exam.preparation_status === 'completed') continue
+      const days = diffDaysBetween(todayDateStr, exam.exam_date)
+      items.push({
+        id: `exam-${exam.id}`,
+        title: exam.exam_name,
+        kind: 'Exam',
+        dateStr: exam.exam_date,
+        daysUntil: days,
+        tone: days <= 3 ? 'rose' : 'orange',
+        href: '/app/planner',
+      })
+    }
+
+    for (const assignment of assignments) {
+      if (assignment.status === 'submitted') continue
+      const days = diffDaysBetween(todayDateStr, assignment.due_date)
+      items.push({
+        id: `assign-${assignment.id}`,
+        title: assignment.title,
+        kind: assignment.submission_kind.replace('_', ' '),
+        dateStr: assignment.due_date,
+        daysUntil: days,
+        tone: days <= 2 ? 'rose' : 'amber',
+        href: '/app/planner',
+      })
+    }
+
+    for (const topic of activeTopics) {
+      if (!topic.target_date) continue
+      const status = normalizeTopicStatus(
+        topicProgressByTopicId.get(topic.id)?.status,
+      )
+      if (isTopicCompleted(status)) continue
+      const days = diffDaysBetween(todayDateStr, topic.target_date)
+      items.push({
+        id: `topic-${topic.id}`,
+        title: topic.title,
+        kind: 'Topic target',
+        dateStr: topic.target_date,
+        daysUntil: days,
+        tone: 'navy',
+        href: `/app/topics/${topic.id}`,
+      })
+    }
+
+    for (const goal of goals) {
+      if (goal.status === 'completed' || !goal.target_date) continue
+      const days = diffDaysBetween(todayDateStr, goal.target_date)
+      items.push({
+        id: `goal-${goal.id}`,
+        title: goal.title,
+        kind: 'Goal',
+        dateStr: goal.target_date,
+        daysUntil: days,
+        tone: 'teal',
+        href: '/app/tasks',
+      })
+    }
+
+    return items.sort((a, b) => a.daysUntil - b.daysUntil).slice(0, 5)
+  }, [activeTopics, assignments, exams, goals, todayDateStr, topicProgressByTopicId])
+
   const firstName =
     (profile?.full_name || 'Learner').trim().split(/\s+/)[0] || 'Learner'
-
-  const timerMins = String(Math.floor(sessionSeconds / 60)).padStart(2, '0')
-  const timerSecs = String(sessionSeconds % 60).padStart(2, '0')
+  const totalLoggedMinutes =
+    streakSummary.totalStudySeconds > 0
+      ? Math.max(1, Math.round(streakSummary.totalStudySeconds / 60))
+      : 0
 
   const handleCreateGoal = async (e: FormEvent) => {
     e.preventDefault()
@@ -222,7 +310,9 @@ export function AuthenticatedDashboardPage() {
                 ? 'Your private learning space is ready. Add a subject, import a syllabus, or enroll in a starter roadmap.'
                 : overallStats.totalTopics === 0
                   ? `You have ${activeSubjects.length} active ${activeSubjects.length === 1 ? 'subject' : 'subjects'}. Open a subject to add topics or import a syllabus.`
-                  : `${overallStats.completedTopics} of ${overallStats.totalTopics} topics completed across ${activeSubjects.length} active ${activeSubjects.length === 1 ? 'subject' : 'subjects'}.`}
+                  : continueRecommendation
+                    ? `Next up: ${continueRecommendation.topic.title} (${continueRecommendation.reason}). ${overallStats.completedTopics} of ${overallStats.totalTopics} topics completed.`
+                    : `${overallStats.completedTopics} of ${overallStats.totalTopics} topics completed across ${activeSubjects.length} active ${activeSubjects.length === 1 ? 'subject' : 'subjects'}.`}
             </p>
             <div className="flex flex-wrap items-center gap-3 pt-1">
               {continueTopic ? (
@@ -231,7 +321,9 @@ export function AuthenticatedDashboardPage() {
                   className={buttonClassName({ variant: 'primary', size: 'md' })}
                 >
                   <Play className="h-4 w-4 fill-current" aria-hidden="true" />
-                  <span>Continue Learning</span>
+                  <span className="max-w-[260px] truncate">
+                    Continue Learning: {continueTopic.title}
+                  </span>
                 </Link>
               ) : (
                 <Link
@@ -245,18 +337,27 @@ export function AuthenticatedDashboardPage() {
               <Button
                 variant="outline"
                 size="md"
-                leftIcon={<Plus className="h-4 w-4" aria-hidden="true" />}
-                onClick={() => setAddSubjectOpen(true)}
+                leftIcon={<Clock className="h-4 w-4 text-orange-primary" aria-hidden="true" />}
+                onClick={() =>
+                  openTimerModal(
+                    continueRecommendation
+                      ? {
+                          subjectId: continueRecommendation.subject.id,
+                          topicId: continueRecommendation.topic.id,
+                        }
+                      : undefined,
+                  )
+                }
               >
-                Add Subject
+                {continueRecommendation ? 'Resume Focus Timer' : 'Focus Timer'}
               </Button>
               <Button
                 variant="ghost"
                 size="md"
-                leftIcon={<Clock className="h-4 w-4" aria-hidden="true" />}
-                onClick={() => setSessionModalOpen(true)}
+                leftIcon={<Plus className="h-4 w-4" aria-hidden="true" />}
+                onClick={() => setAddSubjectOpen(true)}
               >
-                Focus Timer
+                Add Subject
               </Button>
             </div>
           </div>
@@ -279,13 +380,13 @@ export function AuthenticatedDashboardPage() {
             </div>
             <div className="rounded-2xl border border-border-warm bg-card-bg/92 p-3.5 backdrop-blur-xs">
               <p className="text-[11px] font-semibold text-text-secondary">
-                Daily Target
+                Daily Goal ({streakSummary.dailyGoalPercent}%)
               </p>
-              <p className="mt-1 font-display text-base font-extrabold text-navy-ink">
-                {formatDurationLabel(dailyGoalMinutes)}
+              <p className="mt-1 font-display text-base font-extrabold text-navy-ink tabular-nums">
+                {streakSummary.todayMinutes} / {streakSummary.dailyMinutesTarget}m
               </p>
-              <p className="mt-1 text-[11px] font-medium text-teal-deep">
-                {activeSubjects.length} active subjects
+              <p className="mt-1 text-[11px] font-medium text-teal-deep tabular-nums">
+                {streakSummary.todayTopicsCompleted}/{streakSummary.dailyTopicsTarget} topics today
               </p>
             </div>
           </div>
@@ -296,45 +397,241 @@ export function AuthenticatedDashboardPage() {
       <section aria-label="Key learning metrics">
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-5">
           <StatCard
-            label="Overall Progress"
+            label="Overall Completion"
             value={`${overallStats.completionPercent}%`}
-            detail={`${activeSubjects.length} active subjects`}
+            detail={`${overallStats.completedTopics}/${overallStats.totalTopics} topics done`}
             icon={<TrendingUp className="h-5 w-5" aria-hidden="true" />}
             iconBgClass="bg-sunrise-100 text-orange-deep"
             progress={overallStats.completionPercent}
             progressTone="orange"
           />
           <StatCard
-            label="Total Topics"
-            value={String(overallStats.totalTopics)}
-            detail={`${overallStats.learningCount} currently learning`}
+            label="Learned & Mastered"
+            value={String(overallStats.completedTopics)}
+            detail={`${overallStats.learnedCount} learned · ${overallStats.masteredCount} mastered`}
+            icon={<BookOpen className="h-5 w-5" aria-hidden="true" />}
+            iconBgClass="bg-emerald-50 text-success-green"
+            progress={overallStats.masteredPercent}
+            progressTone="green"
+          />
+          <StatCard
+            label="Remaining Syllabus"
+            value={String(overallStats.remainingTopics)}
+            detail={`${formatDurationLabel(overallStats.remainingEstimatedMinutes)} est. remaining`}
             icon={<Layers className="h-5 w-5" aria-hidden="true" />}
             iconBgClass="bg-teal-100 text-teal-deep"
           />
           <StatCard
-            label="Completed Topics"
-            value={String(overallStats.completedTopics)}
-            detail={`${overallStats.masteredCount} mastered · ${overallStats.learnedCount} learned`}
-            icon={<BookOpen className="h-5 w-5" aria-hidden="true" />}
-            iconBgClass="bg-emerald-50 text-success-green"
-            progress={overallStats.completionPercent}
-            progressTone="green"
-          />
-          <StatCard
-            label="Remaining Topics"
-            value={String(overallStats.remainingTopics)}
-            detail={`${overallStats.notStartedCount} not started`}
-            icon={<Target className="h-5 w-5" aria-hidden="true" />}
+            label="Study Streak"
+            value={`${streakSummary.currentStreak} day${streakSummary.currentStreak === 1 ? '' : 's'}`}
+            detail={`Longest streak: ${streakSummary.longestStreak} day(s)`}
+            icon={<Flame className="h-5 w-5" aria-hidden="true" />}
             iconBgClass="bg-sunrise-100 text-orange-deep"
           />
           <StatCard
-            label="Study Streak"
-            value="0 days"
-            detail="Session logging opens Phase 4"
-            icon={<Flame className="h-5 w-5" aria-hidden="true" />}
+            label="Total Study Time"
+            value={formatDurationLabel(totalLoggedMinutes)}
+            detail={`${streakSummary.todayMinutes}m today · ${formatDurationLabel(streakSummary.weeklyMinutes)} wk`}
+            icon={<Clock className="h-5 w-5" aria-hidden="true" />}
             iconBgClass="bg-cream-warm text-navy-ink"
           />
         </div>
+      </section>
+
+      {/* Phase 4 Command Row: Today's Study Plan + Upcoming Deadlines + Weekly Activity Chart */}
+      <section aria-label="Study plan, deadlines, and weekly activity" className="grid grid-cols-1 gap-6 xl:grid-cols-12">
+        <Card padding="md" className="flex min-w-0 flex-col justify-between xl:col-span-4">
+          <div>
+            <div className="flex items-center justify-between gap-2">
+              <div>
+                <h2 className="font-display text-lg font-bold text-navy-ink">
+                  Today&apos;s Study Plan
+                </h2>
+                <p className="text-xs text-text-secondary">
+                  Daily goal {streakSummary.dailyGoalPercent}% complete
+                </p>
+              </div>
+              <Badge tone="orange">
+                {streakSummary.todayMinutes}/{streakSummary.dailyMinutesTarget}m
+              </Badge>
+            </div>
+
+            <div className="mt-3 space-y-2 rounded-xl border border-border-warm bg-cream-warm/45 p-3">
+              <div className="flex justify-between text-[11px] font-semibold text-navy-ink">
+                <span>Daily Study Time</span>
+                <span className="tabular-nums">{streakSummary.dailyMinutesPercent}%</span>
+              </div>
+              <ProgressBar
+                value={streakSummary.dailyMinutesPercent}
+                height="sm"
+                tone="orange"
+                label="Daily study minutes"
+              />
+              <div className="flex justify-between pt-1 text-[11px] font-semibold text-navy-ink">
+                <span>Daily Topics</span>
+                <span className="tabular-nums">
+                  {streakSummary.todayTopicsCompleted}/{streakSummary.dailyTopicsTarget}
+                </span>
+              </div>
+              <ProgressBar
+                value={streakSummary.dailyTopicsPercent}
+                height="sm"
+                tone="teal"
+                label="Daily topics completed"
+              />
+            </div>
+
+            {todayTasks.length === 0 ? (
+              <p className="mt-4 rounded-xl border border-dashed border-border-warm bg-cream-warm/40 p-4 text-center text-xs text-text-secondary">
+                No study tasks planned for today yet.
+              </p>
+            ) : (
+              <ul className="mt-3 space-y-2">
+                {todayTasks.slice(0, 4).map((task) => {
+                  const done = task.status === 'completed'
+                  return (
+                    <li
+                      key={task.id}
+                      className="flex items-center justify-between gap-2 rounded-xl border border-border-warm bg-cream-warm/30 px-3 py-2 text-xs"
+                    >
+                      <button
+                        type="button"
+                        onClick={() =>
+                          void togglePlannerTaskComplete(task.id, !done)
+                        }
+                        className="flex min-w-0 flex-1 items-center gap-2 text-left"
+                      >
+                        {done ? (
+                          <CheckCircle2 className="h-4 w-4 shrink-0 text-success-green" />
+                        ) : (
+                          <Circle className="h-4 w-4 shrink-0 text-text-secondary" />
+                        )}
+                        <span
+                          className={`truncate font-semibold ${
+                            done
+                              ? 'text-text-secondary line-through'
+                              : 'text-navy-ink'
+                          }`}
+                        >
+                          {task.title}
+                        </span>
+                      </button>
+                      <span className="shrink-0 text-[11px] text-text-muted tabular-nums">
+                        {task.duration_minutes}m
+                      </span>
+                    </li>
+                  )
+                })}
+              </ul>
+            )}
+          </div>
+
+          <div className="mt-4 flex flex-wrap items-center justify-between gap-2 border-t border-border-warm pt-3 text-xs font-semibold">
+            <Link to="/app/planner" className="text-orange-deep hover:underline">
+              Open Smart Planner →
+            </Link>
+            <Link to="/app/tasks" className="text-teal-deep hover:underline">
+              Daily Goals →
+            </Link>
+          </div>
+        </Card>
+
+        <Card padding="md" className="flex min-w-0 flex-col justify-between xl:col-span-4">
+          <div>
+            <div className="flex items-center justify-between gap-2">
+              <div>
+                <h2 className="font-display text-lg font-bold text-navy-ink">
+                  Upcoming Deadlines &amp; Exams
+                </h2>
+                <p className="text-xs text-text-secondary">
+                  Countdowns in {userTimezone}
+                </p>
+              </div>
+              <Badge tone="teal">{upcomingDeadlines.length}</Badge>
+            </div>
+
+            {upcomingDeadlines.length === 0 ? (
+              <div className="mt-4 rounded-xl border border-dashed border-border-warm bg-cream-warm/40 p-5 text-center">
+                <CalendarClock className="mx-auto h-6 w-6 text-teal-deep" />
+                <p className="mt-2 text-sm font-semibold text-navy-ink">
+                  No upcoming deadlines
+                </p>
+                <p className="mt-1 text-xs text-text-secondary">
+                  Add exams, assignment due dates, or topic target dates in the Study Planner.
+                </p>
+              </div>
+            ) : (
+              <ul className="mt-3 space-y-2">
+                {upcomingDeadlines.map((item) => (
+                  <li key={item.id}>
+                    <Link
+                      to={item.href}
+                      className="flex items-center justify-between gap-2.5 rounded-xl border border-border-warm bg-cream-warm/30 px-3 py-2.5 hover:border-orange-primary/35"
+                    >
+                      <div className="min-w-0">
+                        <p className="truncate text-xs font-bold text-navy-ink">
+                          {item.title}
+                        </p>
+                        <p className="text-[11px] text-text-secondary">
+                          {item.kind} · {formatShortDateLabel(item.dateStr, userTimezone)}
+                        </p>
+                      </div>
+                      <Badge tone={item.tone}>
+                        {formatCountdownLabel(item.daysUntil)}
+                      </Badge>
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </div>
+
+          <div className="mt-4 border-t border-border-warm pt-3 text-xs font-semibold">
+            <Link to="/app/planner" className="text-orange-deep hover:underline">
+              Manage Exams &amp; Calendar →
+            </Link>
+          </div>
+        </Card>
+
+        <Card padding="md" className="flex min-w-0 flex-col justify-between xl:col-span-4">
+          <div className="flex items-start justify-between gap-2">
+            <div>
+              <h2 className="font-display text-lg font-bold text-navy-ink">
+                Weekly Study Activity
+              </h2>
+              <p className="text-xs text-text-secondary">
+                {streakSummary.weeklyMinutes > 0
+                  ? `${formatDurationLabel(streakSummary.weeklyMinutes)} recorded this week`
+                  : 'No study sessions logged this week yet'}
+              </p>
+            </div>
+            <Badge tone="green">
+              Target {formatDurationLabel(streakSummary.weeklyMinutesTarget)}
+            </Badge>
+          </div>
+
+          <div className="my-3 min-w-0">
+            <Suspense fallback={<Skeleton className="h-[195px] w-full" />}>
+              <WeeklyStudyChart
+                data={streakSummary.weeklyActivitySeries}
+                height={195}
+              />
+            </Suspense>
+          </div>
+
+          <div className="flex items-center justify-between border-t border-border-warm pt-3 text-xs">
+            <span className="text-text-secondary tabular-nums">
+              {streakSummary.weeklyGoalPercent}% of weekly study target
+            </span>
+            <button
+              type="button"
+              onClick={() => openTimerModal()}
+              className="font-semibold text-orange-deep hover:underline"
+            >
+              Log Session →
+            </button>
+          </div>
+        </Card>
       </section>
 
       {/* Enrolled & Custom Subjects Section */}
@@ -402,7 +699,7 @@ export function AuthenticatedDashboardPage() {
               const subjectTopics = topics.filter(
                 (t) => t.subject_id === subject.id && !t.is_archived,
               )
-              const stats = computeTopicCompletionStats(
+              const stats = computeDetailedProgressStats(
                 subjectTopics,
                 topicProgressByTopicId,
               )
@@ -429,9 +726,19 @@ export function AuthenticatedDashboardPage() {
                             {subject.title}
                           </h3>
                           <p className="text-xs text-text-secondary">
-                            {stats.completedTopics} / {stats.totalTopics} topics ·{' '}
+                            {stats.completedTopics}/{stats.totalTopics} topics ({stats.masteredCount} mastered) ·{' '}
                             {subjectModules.length} mod(s)
                           </p>
+                          {stats.remainingEstimatedMinutes > 0 || stats.actualStudySeconds > 0 ? (
+                            <p className="text-[11px] text-text-muted">
+                              {stats.remainingEstimatedMinutes > 0
+                                ? `${formatDurationLabel(stats.remainingEstimatedMinutes)} left`
+                                : 'All done'}
+                              {stats.actualStudySeconds > 0
+                                ? ` · ${formatDurationLabel(Math.max(1, Math.round(stats.actualStudySeconds / 60)))} studied`
+                                : ''}
+                            </p>
+                          ) : null}
                         </div>
                       </div>
                       <span className="shrink-0 font-display text-sm font-extrabold text-navy-ink">
@@ -485,9 +792,9 @@ export function AuthenticatedDashboardPage() {
         )}
       </section>
 
-      {/* Goals + Overall Mastery Ring + Weekly Study Phase 4 Note */}
+      {/* Goals + Topic Completion Breakdown */}
       <div className="grid grid-cols-1 gap-6 xl:grid-cols-12">
-        <Card padding="md" className="flex min-w-0 flex-col justify-between xl:col-span-5">
+        <Card padding="md" className="flex min-w-0 flex-col justify-between xl:col-span-7">
           <div>
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div>
@@ -601,13 +908,13 @@ export function AuthenticatedDashboardPage() {
         </Card>
 
         {/* Topic Completion Breakdown Ring */}
-        <Card padding="md" className="flex min-w-0 flex-col justify-between xl:col-span-3">
+        <Card padding="md" className="flex min-w-0 flex-col justify-between xl:col-span-5">
           <div>
             <h2 className="font-display text-lg font-bold text-navy-ink">
-              Topic Completion
+              Topic Completion Breakdown
             </h2>
             <p className="text-xs text-text-secondary">
-              Computed from actual topic statuses
+              Distinguishes learned concepts from mastered topics
             </p>
           </div>
 
@@ -617,13 +924,7 @@ export function AuthenticatedDashboardPage() {
               label="Completed"
               color="#0D9488"
             />
-            <div className="grid w-full grid-cols-3 gap-2 text-center text-xs">
-              <div className="rounded-xl bg-cream-warm px-2 py-2">
-                <p className="font-display font-bold text-navy-ink">
-                  {overallStats.completedTopics}
-                </p>
-                <p className="text-[11px] text-text-secondary">Done</p>
-              </div>
+            <div className="grid w-full grid-cols-4 gap-2 text-center text-xs">
               <div className="rounded-xl bg-cream-warm px-2 py-2">
                 <p className="font-display font-bold text-navy-ink">
                   {overallStats.learningCount}
@@ -631,10 +932,22 @@ export function AuthenticatedDashboardPage() {
                 <p className="text-[11px] text-text-secondary">Learning</p>
               </div>
               <div className="rounded-xl bg-cream-warm px-2 py-2">
+                <p className="font-display font-bold text-teal-deep">
+                  {overallStats.learnedCount}
+                </p>
+                <p className="text-[11px] text-text-secondary">Learned</p>
+              </div>
+              <div className="rounded-xl bg-cream-warm px-2 py-2">
+                <p className="font-display font-bold text-success-green">
+                  {overallStats.masteredCount}
+                </p>
+                <p className="text-[11px] text-text-secondary">Mastered</p>
+              </div>
+              <div className="rounded-xl bg-cream-warm px-2 py-2">
                 <p className="font-display font-bold text-navy-ink">
                   {overallStats.remainingTopics}
                 </p>
-                <p className="text-[11px] text-text-secondary">Remaining</p>
+                <p className="text-[11px] text-text-secondary">Left</p>
               </div>
             </div>
           </div>
@@ -648,39 +961,6 @@ export function AuthenticatedDashboardPage() {
             })}
           >
             Open My Learning
-          </Link>
-        </Card>
-
-        {/* Weekly Study Activity Phase 4 Placeholder */}
-        <Card padding="md" className="flex min-w-0 flex-col justify-between xl:col-span-4">
-          <div className="flex items-start justify-between gap-2">
-            <div>
-              <h2 className="font-display text-lg font-bold text-navy-ink">
-                Weekly Study Hours
-              </h2>
-              <p className="text-xs text-text-secondary">
-                No study sessions logged yet
-              </p>
-            </div>
-            <Badge tone="cream">Phase 4 Tracking</Badge>
-          </div>
-
-          <div className="my-4 flex flex-1 flex-col items-center justify-center rounded-2xl border border-dashed border-border-warm bg-cream-warm/50 p-6 text-center">
-            <Clock className="h-8 w-8 text-orange-deep" aria-hidden="true" />
-            <p className="mt-3 text-sm font-semibold text-navy-ink">
-              0 hrs recorded this week
-            </p>
-            <p className="mt-1 max-w-xs text-xs leading-relaxed text-text-secondary">
-              {activeGoals.length} active goal(s). Persistent study session logs
-              and weekly analytics charts unlock in Phase 4.
-            </p>
-          </div>
-
-          <Link
-            to="/app/analytics"
-            className="text-xs font-semibold text-orange-deep hover:underline"
-          >
-            View Analytics Roadmap →
           </Link>
         </Card>
       </div>
@@ -830,56 +1110,6 @@ export function AuthenticatedDashboardPage() {
             </Button>
           </div>
         </form>
-      </Dialog>
-
-      {/* Study Focus Timer Dialog */}
-      <Dialog
-        open={sessionModalOpen}
-        onClose={() => {
-          setSessionActive(false)
-          setSessionModalOpen(false)
-        }}
-        title="Focus Study Session"
-        description="Quiet 25-minute countdown clock for distraction-free study."
-      >
-        <div className="space-y-5 text-center">
-          <div className="rounded-2xl border border-border-warm bg-cream-warm py-8">
-            <p className="text-xs font-semibold tracking-wider text-text-secondary uppercase">
-              Focus Clock
-            </p>
-            <p className="mt-2 font-display text-5xl font-extrabold text-navy-ink tabular-nums">
-              {timerMins}:{timerSecs}
-            </p>
-            <p className="mt-2 px-4 text-xs text-text-secondary">
-              Session logging to your weekly study chart unlocks in Phase 4.
-            </p>
-          </div>
-          <div className="flex flex-wrap items-center justify-center gap-3">
-            <Button
-              variant="primary"
-              leftIcon={
-                sessionActive ? (
-                  <Pause className="h-4 w-4" aria-hidden="true" />
-                ) : (
-                  <Play className="h-4 w-4" aria-hidden="true" />
-                )
-              }
-              onClick={() => setSessionActive((prev) => !prev)}
-            >
-              {sessionActive ? 'Pause' : 'Start Timer'}
-            </Button>
-            <Button
-              variant="outline"
-              leftIcon={<RotateCcw className="h-4 w-4" aria-hidden="true" />}
-              onClick={() => {
-                setSessionActive(false)
-                setSessionSeconds(25 * 60)
-              }}
-            >
-              Reset 25:00
-            </Button>
-          </div>
-        </div>
       </Dialog>
     </div>
   )

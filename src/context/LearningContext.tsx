@@ -21,6 +21,7 @@ import {
   type TopicStatusValue,
   type UserRoadmapEnrollmentRow,
 } from '../lib/learningMetrics.ts'
+import { getLocalDateString } from '../lib/dateTimezone.ts'
 import { getSupabaseClient } from '../lib/supabase.ts'
 import type { ParsedSyllabusModule } from '../lib/syllabusImport.ts'
 import type { Json } from '../types/database.types.ts'
@@ -38,7 +39,7 @@ import {
 } from './learningTypes.ts'
 
 export function LearningProvider({ children }: { readonly children: ReactNode }) {
-  const { user, workspaces, refreshUserData } = useAuth()
+  const { user, preferences, workspaces, refreshUserData } = useAuth()
   const supabase = useMemo(() => getSupabaseClient(), [])
 
   const [loading, setLoading] = useState(false)
@@ -561,6 +562,7 @@ export function LearningProvider({ children }: { readonly children: ReactNode })
           estimated_minutes: Math.max(5, Math.min(600, input.estimatedMinutes ?? 30)),
           suggested_task: suggestedTask,
           prerequisites: [...(input.prerequisites ?? [])].filter(Boolean),
+          target_date: input.targetDate?.trim() ? input.targetDate.trim() : null,
           origin_kind: 'custom',
           display_order: nextOrder,
         })
@@ -601,6 +603,7 @@ export function LearningProvider({ children }: { readonly children: ReactNode })
           estimated_minutes: Math.max(5, Math.min(600, input.estimatedMinutes ?? 30)),
           suggested_task: (input.suggestedTask ?? '').trim(),
           prerequisites: [...(input.prerequisites ?? [])].filter(Boolean),
+          target_date: input.targetDate?.trim() ? input.targetDate.trim() : null,
         })
         .eq('id', input.id)
         .eq('user_id', user.id)
@@ -636,19 +639,115 @@ export function LearningProvider({ children }: { readonly children: ReactNode })
   const setTopicStatus = useCallback(
     async (topicId: string, status: TopicStatusValue): Promise<LearningActionResult> => {
       if (!supabase || !user) return { ok: false, error: 'Authentication required.' }
-      const { error: err } = await supabase.from('topic_progress').upsert(
-        {
-          user_id: user.id,
-          topic_id: topicId,
-          status,
-        },
-        { onConflict: 'user_id,topic_id' },
-      )
+      const nowIso = new Date().toISOString()
+      const payload: {
+        user_id: string
+        topic_id: string
+        status: TopicStatusValue
+        last_studied_at?: string
+      } = {
+        user_id: user.id,
+        topic_id: topicId,
+        status,
+      }
+      if (status !== 'not_started') {
+        payload.last_studied_at = nowIso
+      }
+
+      const { error: err } = await supabase
+        .from('topic_progress')
+        .upsert(payload, { onConflict: 'user_id,topic_id' })
+      if (err) return { ok: false, error: err.message }
+
+      if (status === 'learned' || status === 'mastered') {
+        const localDate = getLocalDateString(preferences?.timezone)
+        const { data: existingActivity } = await supabase
+          .from('study_activity_records')
+          .select('id')
+          .eq('user_id', user.id)
+          .eq('activity_type', 'topic_completed')
+          .eq('source_id', topicId)
+          .maybeSingle()
+
+        if (!existingActivity) {
+          await supabase.from('study_activity_records').insert({
+            user_id: user.id,
+            activity_date: localDate,
+            activity_type: 'topic_completed',
+            minutes_spent: 0,
+            source_id: topicId,
+          })
+
+          const { data: existingGoal } = await supabase
+            .from('daily_goals')
+            .select('id, completed_topics')
+            .eq('user_id', user.id)
+            .eq('goal_date', localDate)
+            .maybeSingle()
+
+          if (existingGoal) {
+            await supabase
+              .from('daily_goals')
+              .update({
+                completed_topics: existingGoal.completed_topics + 1,
+                qualifies_for_streak: true,
+              })
+              .eq('id', existingGoal.id)
+              .eq('user_id', user.id)
+          } else {
+            await supabase.from('daily_goals').insert({
+              user_id: user.id,
+              goal_date: localDate,
+              target_minutes: preferences?.daily_study_goal_minutes ?? 60,
+              target_topics: preferences?.daily_topic_goal ?? 2,
+              completed_minutes: 0,
+              completed_topics: 1,
+              qualifies_for_streak: true,
+            })
+          }
+        }
+      }
+
+      await refreshLearningData()
+      return { ok: true }
+    },
+    [
+      preferences?.daily_study_goal_minutes,
+      preferences?.daily_topic_goal,
+      preferences?.timezone,
+      refreshLearningData,
+      supabase,
+      user,
+    ],
+  )
+
+  const setTopicConfidence = useCallback(
+    async (
+      topicId: string,
+      confidence: number | null,
+    ): Promise<LearningActionResult> => {
+      if (!supabase || !user) return { ok: false, error: 'Authentication required.' }
+      const clamped =
+        confidence === null ? null : Math.max(1, Math.min(5, Math.round(confidence)))
+      const existing = progressRows.find((row) => row.topic_id === topicId)
+      const { error: err } = existing
+        ? await supabase
+            .from('topic_progress')
+            .update({ confidence_rating: clamped })
+            .eq('id', existing.id)
+            .eq('user_id', user.id)
+        : await supabase.from('topic_progress').insert({
+            user_id: user.id,
+            topic_id: topicId,
+            status: 'not_started',
+            confidence_rating: clamped,
+          })
+
       if (err) return { ok: false, error: err.message }
       await refreshLearningData()
       return { ok: true }
     },
-    [refreshLearningData, supabase, user],
+    [progressRows, refreshLearningData, supabase, user],
   )
 
   const createTopicActivity = useCallback(
@@ -812,6 +911,7 @@ export function LearningProvider({ children }: { readonly children: ReactNode })
       setTopicArchived,
       reorderTopics,
       setTopicStatus,
+      setTopicConfidence,
       createTopicActivity,
       toggleTopicActivity,
       deleteTopicActivity,
@@ -850,6 +950,7 @@ export function LearningProvider({ children }: { readonly children: ReactNode })
       setTopicArchived,
       reorderTopics,
       setTopicStatus,
+      setTopicConfidence,
       createTopicActivity,
       toggleTopicActivity,
       deleteTopicActivity,

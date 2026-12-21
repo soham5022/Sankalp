@@ -99,6 +99,7 @@ export interface CreateTopicInput {
   readonly estimatedMinutes?: number
   readonly suggestedTask?: string
   readonly prerequisites?: readonly string[]
+  readonly targetDate?: string | null
 }
 
 export interface UpdateTopicInput {
@@ -110,6 +111,7 @@ export interface UpdateTopicInput {
   readonly estimatedMinutes?: number
   readonly suggestedTask?: string
   readonly prerequisites?: readonly string[]
+  readonly targetDate?: string | null
 }
 
 export interface LearningContextValue {
@@ -179,6 +181,10 @@ export interface LearningContextValue {
   readonly setTopicStatus: (
     topicId: string,
     status: TopicStatusValue,
+  ) => Promise<LearningActionResult>
+  readonly setTopicConfidence: (
+    topicId: string,
+    confidence: number | null,
   ) => Promise<LearningActionResult>
   readonly createTopicActivity: (input: {
     readonly topicId: string

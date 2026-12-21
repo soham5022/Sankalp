@@ -9,9 +9,12 @@ import {
 import { ErrorBoundary } from './components/common/ErrorBoundary.tsx'
 import { WorkspaceSkeleton } from './components/ui/Skeleton.tsx'
 import { ToastProvider } from './components/ui/ToastProvider.tsx'
+import { StudyTimerModal } from './components/study/StudyTimerModal.tsx'
 import { AuthProvider } from './context/AuthContext.tsx'
 import { LearningProvider } from './context/LearningContext.tsx'
+import { PlannerProvider } from './context/PlannerContext.tsx'
 import { PreviewWorkspaceProvider } from './context/PreviewWorkspaceContext.tsx'
+import { TimerProvider } from './context/TimerContext.tsx'
 import { LandingPage } from './pages/LandingPage.tsx'
 
 const DashboardLayout = lazy(() =>
@@ -56,8 +59,13 @@ const AuthenticatedTopicDetailsPage = lazy(() =>
     default: m.AuthenticatedTopicDetailsPage,
   })),
 )
+const AuthenticatedPlannerPage = lazy(() =>
+  import('./pages/app/AuthenticatedPlannerPage.tsx').then((m) => ({
+    default: m.AuthenticatedPlannerPage,
+  })),
+)
 const AuthenticatedTasksGoalsPage = lazy(() =>
-  import('./pages/app/AuthenticatedPlaceholderPages.tsx').then((m) => ({
+  import('./pages/app/AuthenticatedTasksGoalsPage.tsx').then((m) => ({
     default: m.AuthenticatedTasksGoalsPage,
   })),
 )
@@ -286,10 +294,7 @@ export function AppRoutes() {
             path="topics/:topicId"
             element={<AuthenticatedTopicDetailsPage />}
           />
-          <Route
-            path="planner"
-            element={<AuthenticatedModuleStubPage section="planner" />}
-          />
+          <Route path="planner" element={<AuthenticatedPlannerPage />} />
           <Route path="tasks" element={<AuthenticatedTasksGoalsPage />} />
           <Route
             path="revision"
@@ -357,11 +362,16 @@ export function App() {
         <ToastProvider>
           <AuthProvider>
             <LearningProvider>
-              <PreviewWorkspaceProvider>
-                <BrowserRouter>
-                  <AppRoutes />
-                </BrowserRouter>
-              </PreviewWorkspaceProvider>
+              <PlannerProvider>
+                <TimerProvider>
+                  <PreviewWorkspaceProvider>
+                    <BrowserRouter>
+                      <AppRoutes />
+                      <StudyTimerModal />
+                    </BrowserRouter>
+                  </PreviewWorkspaceProvider>
+                </TimerProvider>
+              </PlannerProvider>
             </LearningProvider>
           </AuthProvider>
         </ToastProvider>

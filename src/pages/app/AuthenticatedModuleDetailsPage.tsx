@@ -8,6 +8,7 @@ import {
   Circle,
   Clock,
   Pencil,
+  Play,
   Plus,
 } from 'lucide-react'
 import { useMemo, useState } from 'react'
@@ -23,15 +24,17 @@ import { Card } from '../../components/ui/Card.tsx'
 import { EmptyState } from '../../components/ui/EmptyState.tsx'
 import { PageHeader } from '../../components/ui/PageHeader.tsx'
 import { useLearning } from '../../hooks/useLearning.ts'
+import { useTimer } from '../../hooks/useTimer.ts'
 import { useToast } from '../../hooks/useToast.ts'
 import {
   buildReorderUpdates,
-  computeTopicCompletionStats,
   getTopicStatusMeta,
   isTopicCompleted,
   normalizeTopicStatus,
   type TopicRow,
 } from '../../lib/learningMetrics.ts'
+import { computeDetailedProgressStats } from '../../lib/progressStats.ts'
+import { formatDurationLabel } from '../../utils/time.ts'
 
 export function AuthenticatedModuleDetailsPage() {
   const { subjectId, moduleId } = useParams<{
@@ -66,8 +69,10 @@ export function AuthenticatedModuleDetailsPage() {
     [mod?.id, showArchived, topics],
   )
 
+  const { openTimerModal } = useTimer()
+
   const stats = useMemo(
-    () => computeTopicCompletionStats(visibleTopics, topicProgressByTopicId),
+    () => computeDetailedProgressStats(visibleTopics, topicProgressByTopicId),
     [topicProgressByTopicId, visibleTopics],
   )
 
@@ -120,11 +125,22 @@ export function AuthenticatedModuleDetailsPage() {
         ]}
         badge={
           <Badge tone="teal">
-            {stats.completedTopics} / {stats.totalTopics} Completed
+            {stats.completedTopics} / {stats.totalTopics} Done · {stats.masteredCount} Mastered
+            {stats.remainingEstimatedMinutes > 0
+              ? ` · ${formatDurationLabel(stats.remainingEstimatedMinutes)} left`
+              : ''}
           </Badge>
         }
         actions={
           <div className="flex flex-wrap items-center gap-2">
+            <Button
+              variant="secondary"
+              size="sm"
+              leftIcon={<Play className="h-4 w-4" aria-hidden="true" />}
+              onClick={() => openTimerModal({ subjectId: subject.id })}
+            >
+              Focus Session
+            </Button>
             <Button
               variant="outline"
               size="sm"
@@ -182,9 +198,8 @@ export function AuthenticatedModuleDetailsPage() {
       ) : (
         <div className="space-y-3">
           {visibleTopics.map((topic, idx) => {
-            const status = normalizeTopicStatus(
-              topicProgressByTopicId.get(topic.id)?.status,
-            )
+            const topicProgress = topicProgressByTopicId.get(topic.id)
+            const status = normalizeTopicStatus(topicProgress?.status)
             const meta = getTopicStatusMeta(status)
             const completed = isTopicCompleted(status)
 
@@ -224,6 +239,14 @@ export function AuthenticatedModuleDetailsPage() {
                       <Badge tone="cream">{topic.difficulty}</Badge>
                       <Badge tone="cream">{topic.priority} priority</Badge>
                       <Badge tone="cream">{topic.estimated_minutes} min</Badge>
+                      {topicProgress?.confidence_rating ? (
+                        <Badge tone="orange">
+                          Confidence {topicProgress.confidence_rating}/5
+                        </Badge>
+                      ) : null}
+                      {topic.target_date ? (
+                        <Badge tone="navy">Target {topic.target_date}</Badge>
+                      ) : null}
                       {topic.is_archived ? <Badge tone="cream">Archived</Badge> : null}
                     </div>
                   </div>

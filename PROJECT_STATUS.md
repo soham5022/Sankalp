@@ -1,9 +1,9 @@
 # Project Status — Sankalp
 
-**Active Phase:** Phase 3 — Learning Management & Dynamic Roadmaps (Dynamic database hierarchy, Academic Mode, CSV/text syllabus import, Topic Details, Dashboard integration, and cross-user RLS verified; Master Concepts PDF seed for the 140 starter topics remains pending source PDF upload, alongside Phase 2 external owner configurations)  
+**Active Phase:** Phase 4 — Progress Tracking & Smart Study Planner (Real-time progress, Study Timer & Focus Mode, Smart Planner, Timezone Calendar, Academic Exam/Assignment Planner, Streaks & Daily/Weekly Goals, Continue Learning, Dashboard integration, and cross-user RLS verified; external owner actions from Phase 2 & Master Concepts PDF seed remain open)  
 **Last Updated:** 2026-12-21 (`Asia/Kolkata`)  
 **Repository:** `https://github.com/soham5022/Sankalp.git`  
-**Branches:** `main` (Phase 0 baseline), `development` (Phases 1–3 active implementation)  
+**Branches:** `main` (Phase 0 baseline), `development` (Phases 1–4 active implementation)  
 **Supabase Project:** `Sankalp` (`gfuzdujvzuqboimelmqe`, `eu-west-1`, PostgreSQL `17.12`)  
 **Vercel Scope / Project:** `soham5022s-projects` / `sankalp`
 
@@ -15,7 +15,7 @@
 | npm | `12.0.2` | Verified | Package manager |
 | Git | `2.47.1.windows.1` | Verified | Remote `origin` configured; `main` and `development` branches |
 | GitHub CLI (`gh`) | `2.106.1` | Installed / Logged out | `git` pushes cleanly via Git Credential Manager; run `gh auth login` only if CLI PRs are desired |
-| Supabase CLI | `3.6.0` | Verified & Linked | Linked to `gfuzdujvzuqboimelmqe`; 4 migrations applied (`20261215123000`–`20261221140000`) and types synced |
+| Supabase CLI | `3.6.0` | Verified & Linked | Linked to `gfuzdujvzuqboimelmqe`; 5 migrations applied (`20261215123000`–`20261221160000`) and types synced |
 | Vercel CLI | `69.2.0` | Installed / Logged out | Still logged out; awaiting interactive `vercel login` before linking and preview deploy |
 | Docker Desktop | Not installed | Not available | Required only for local container stack (`supabase start`) |
 
@@ -32,4 +32,21 @@
 
 ## 3. Next Milestone
 
-Once the verified Master Concepts PDF is supplied to populate the 140 starter concepts (7 × 20) into `roadmap_template_modules` / `roadmap_template_topics`, Phase 3 is ready for **Phase 4: Progress Tracking and Study Planner** upon explicit owner approval.
+Once the verified Master Concepts PDF is supplied to populate the 140 starter concepts (7 × 20) into `roadmap_template_modules` / `roadmap_template_topics`, and external Phase 2 owner actions are completed, the codebase is ready for **Phase 5: Revision, Notes & Resource Management**.
+
+## 3. Phase 4 Deliverables (Progress Tracking & Smart Study Planner)
+
+- [x] **Phase 4 Schema, Ownership RLS & Session RPC:** Applied `20261221160000_phase4_progress_and_planner.sql` on remote `gfuzdujvzuqboimelmqe` adding `daily_topic_goal`, `weekly_study_goal_minutes`, topic `target_date`, `confidence_rating`, `last_studied_at`, `total_study_seconds`, `study_sessions` (partial unique live-session & client-key constraints), `daily_goals`, `study_activity_records`, `planner_tasks`, `exam_schedules`, `assignments`, and atomic `complete_study_session` RPC. Regenerated `src/types/database.types.ts` via `npm run db:types`.
+- [x] **Real-Time Progress & Study Timer (`TimerContext`, `StudyTimerModal`):** Wall-clock (`Date.now()`) Pomodoro (`25/5`, `50/10`), Stopwatch, and Custom Focus timer with topic/subject linking, distraction-free full-viewport focus overlay, optional Web Audio completion chime, duplicate live-session guards, `localStorage` + DB recovery across page refreshes, and atomic session completion logging.
+- [x] **Smart Study Planner, Calendar & Academic Planner (`/app/planner`, `/app/tasks`):** Deterministic plan generator (`src/lib/smartPlanner.ts`) factoring remaining topics, estimated duration, daily study capacity, subject/topic priority, prerequisites, and exam proximity with editable preview; interactive Daily/Weekly/Monthly timezone calendar (`src/components/planner/InteractiveCalendarView.tsx`); recurring tasks (`daily`, `weekdays`, `weekly`) & overdue rescheduling; Exam schedules with countdowns & prep priority recommendations; Assignments/practical submission tracking; and configurable daily/weekly study goals with real local-date streaks.
+- [x] **Connected Topic Details & Dashboard (`/app/topics/:topicId`, `/app`):** Topic confidence ratings (`1–5`), target deadlines, actual study duration, Continue Learning recommendations, real `WeeklyStudyChart`, Today's Study Plan checklist, Upcoming Exams/Deadlines countdowns, and Subject-wise learned/mastered breakdown.
+- [x] **Phase 4 QA & Security Verification:**
+  - `supabase db query --remote --file supabase/tests/03_phase4_planner_rls_security.sql` -> `ALL_PHASE4_RLS_CHECKS_PASSED`
+  - `npx supabase db advisors --remote` -> 0 errors (only expected authenticated `SECURITY DEFINER` RPC notices)
+  - Live anon REST verification -> HTTP `401` (`42501` permission denied) on all 6 Phase 4 tables
+  - `npm run db:validate` -> `Validated 5 SQL migration file(s) successfully.`
+  - `npm run typecheck` -> `0` errors
+  - `npm run lint` -> `0` errors, `0` warnings across `129` files
+  - `npm test` -> `55 / 55` Vitest tests passing across `12` test files
+  - `npm run build` -> succeeded (`dist/`)
+  - Playwright E2E -> `1 passed (26.7s)` across `360px`–`1920px` (including protected redirects for `/app/planner` and `/app/tasks`)

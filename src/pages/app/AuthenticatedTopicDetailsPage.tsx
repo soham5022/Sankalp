@@ -2,12 +2,15 @@ import {
   ArrowLeft,
   ArrowRight,
   BookOpen,
+  CalendarClock,
   Check,
   Clock,
   Code2,
   GitBranch,
   Pencil,
+  Play,
   Plus,
+  Star,
   Trash2,
 } from 'lucide-react'
 import { useMemo, useState, type FormEvent } from 'react'
@@ -22,13 +25,17 @@ import { Input } from '../../components/ui/Input.tsx'
 import { PageHeader } from '../../components/ui/PageHeader.tsx'
 import { Select } from '../../components/ui/Select.tsx'
 import { useLearning } from '../../hooks/useLearning.ts'
+import { usePlanner } from '../../hooks/usePlanner.ts'
+import { useTimer } from '../../hooks/useTimer.ts'
 import { useToast } from '../../hooks/useToast.ts'
+import { formatShortDateLabel } from '../../lib/dateTimezone.ts'
 import {
   getTopicStatusMeta,
   normalizeTopicStatus,
   TOPIC_STATUS_OPTIONS,
   type TopicStatusValue,
 } from '../../lib/learningMetrics.ts'
+import { formatDurationLabel } from '../../utils/time.ts'
 
 const ORIGIN_LABELS: Record<string, string> = {
   curriculum_source: 'Source Curriculum',
@@ -52,16 +59,20 @@ export function AuthenticatedTopicDetailsPage() {
     topicActivities,
     topicProgressByTopicId,
     setTopicStatus,
+    setTopicConfidence,
     createTopicActivity,
     toggleTopicActivity,
     deleteTopicActivity,
   } = useLearning()
+  const { userTimezone } = usePlanner()
+  const { openTimerModal } = useTimer()
   const { showToast } = useToast()
 
   const [editOpen, setEditOpen] = useState(false)
   const [newActivityTitle, setNewActivityTitle] = useState('')
   const [savingActivity, setSavingActivity] = useState(false)
   const [updatingStatus, setUpdatingStatus] = useState(false)
+  const [updatingConfidence, setUpdatingConfidence] = useState(false)
 
   const topic = topics.find((t) => t.id === topicId)
   const subject = subjects.find((s) => s.id === topic?.subject_id)
@@ -116,6 +127,32 @@ export function AuthenticatedTopicDetailsPage() {
   const progressRow = topicProgressByTopicId.get(topic.id)
   const currentStatus = normalizeTopicStatus(progressRow?.status)
   const statusMeta = getTopicStatusMeta(currentStatus)
+  const currentConfidence = progressRow?.confidence_rating ?? null
+  const actualStudyMinutes = Math.round(
+    (progressRow?.total_study_seconds ?? 0) / 60,
+  )
+
+  const handleConfidenceChange = async (rating: number) => {
+    const nextValue = currentConfidence === rating ? null : rating
+    setUpdatingConfidence(true)
+    const res = await setTopicConfidence(topic.id, nextValue)
+    setUpdatingConfidence(false)
+    if (!res.ok) {
+      showToast({
+        title: 'Could not save confidence rating',
+        description: res.error,
+        tone: 'warning',
+      })
+      return
+    }
+    showToast({
+      title:
+        nextValue === null
+          ? 'Confidence rating cleared'
+          : `Confidence rated ${nextValue} / 5`,
+      tone: 'success',
+    })
+  }
 
   const handleStatusChange = async (nextStatus: TopicStatusValue) => {
     setUpdatingStatus(true)
@@ -181,32 +218,83 @@ export function AuthenticatedTopicDetailsPage() {
         ]}
         badge={<Badge tone={statusMeta.tone}>{statusMeta.label}</Badge>}
         actions={
-          <Button
-            variant="outline"
-            size="sm"
-            leftIcon={<Pencil className="h-4 w-4" aria-hidden="true" />}
-            onClick={() => setEditOpen(true)}
-          >
-            Edit Topic
-          </Button>
+          <div className="flex flex-wrap items-center gap-2">
+            <Button
+              variant="primary"
+              size="sm"
+              leftIcon={<Play className="h-4 w-4" aria-hidden="true" />}
+              onClick={() =>
+                openTimerModal({ subjectId: subject.id, topicId: topic.id })
+              }
+            >
+              Start Focus Session
+            </Button>
+            <Button
+              variant="outline"
+              size="sm"
+              leftIcon={<Pencil className="h-4 w-4" aria-hidden="true" />}
+              onClick={() => setEditOpen(true)}
+            >
+              Edit Topic
+            </Button>
+          </div>
         }
       />
 
-      {/* Metadata + Status Selector Bar */}
+      {/* Metadata + Status & Confidence Selector Bar */}
       <Card padding="md" className="grid gap-5 lg:grid-cols-12 lg:items-center">
-        <div className="flex flex-wrap items-center gap-2.5 lg:col-span-7">
+        <div className="flex flex-wrap items-center gap-2.5 lg:col-span-5">
           <Badge tone="orange">{topic.difficulty}</Badge>
           <Badge tone="teal">{topic.priority} priority</Badge>
           <Badge tone="cream">
             <Clock className="h-3.5 w-3.5" aria-hidden="true" />
-            <span>{topic.estimated_minutes} min study</span>
+            <span>{topic.estimated_minutes} min est.</span>
           </Badge>
+          {topic.target_date ? (
+            <Badge tone="navy">
+              <CalendarClock className="h-3.5 w-3.5" aria-hidden="true" />
+              <span>Due {formatShortDateLabel(topic.target_date, userTimezone)}</span>
+            </Badge>
+          ) : null}
           <Badge tone="cream">
             {ORIGIN_LABELS[topic.origin_kind] ?? 'Custom Topic'}
           </Badge>
         </div>
 
-        <div className="lg:col-span-5">
+        <div className="lg:col-span-3">
+          <p className="mb-1.5 text-xs font-semibold text-navy-ink">
+            Confidence Rating
+          </p>
+          <div className="flex items-center gap-1" role="group" aria-label="Confidence rating 1 to 5">
+            {[1, 2, 3, 4, 5].map((rating) => {
+              const active = (currentConfidence ?? 0) >= rating
+              return (
+                <button
+                  key={rating}
+                  type="button"
+                  disabled={updatingConfidence}
+                  aria-label={`Set confidence ${rating} out of 5`}
+                  onClick={() => void handleConfidenceChange(rating)}
+                  className={`rounded-lg p-1.5 transition-colors ${
+                    active
+                      ? 'text-orange-primary hover:bg-sunrise-50'
+                      : 'text-border-warm hover:bg-cream-warm hover:text-orange-primary'
+                  }`}
+                >
+                  <Star
+                    className={`h-5 w-5 ${active ? 'fill-orange-primary' : ''}`}
+                    aria-hidden="true"
+                  />
+                </button>
+              )
+            })}
+            <span className="ml-1.5 text-xs font-semibold text-text-secondary tabular-nums">
+              {currentConfidence ? `${currentConfidence}/5` : 'Unrated'}
+            </span>
+          </div>
+        </div>
+
+        <div className="lg:col-span-4">
           <Select
             label="Learning Status"
             value={currentStatus}
@@ -398,9 +486,39 @@ export function AuthenticatedTopicDetailsPage() {
                   {topic.estimated_minutes} minutes
                 </dd>
               </div>
+              <div className="flex justify-between gap-2">
+                <dt className="text-text-secondary">Actual Study Time</dt>
+                <dd className="font-semibold text-teal-deep tabular-nums">
+                  {(progressRow?.total_study_seconds ?? 0) > 0
+                    ? formatDurationLabel(Math.max(1, actualStudyMinutes))
+                    : '0m logged'}
+                </dd>
+              </div>
+              <div className="flex justify-between gap-2">
+                <dt className="text-text-secondary">Confidence Rating</dt>
+                <dd className="font-semibold text-navy-ink">
+                  {currentConfidence ? `${currentConfidence} / 5` : 'Not rated'}
+                </dd>
+              </div>
+              {topic.target_date ? (
+                <div className="flex justify-between gap-2">
+                  <dt className="text-text-secondary">Target Deadline</dt>
+                  <dd className="font-semibold text-orange-deep">
+                    {formatShortDateLabel(topic.target_date, userTimezone)}
+                  </dd>
+                </div>
+              ) : null}
+              {progressRow?.last_studied_at ? (
+                <div className="flex justify-between gap-2">
+                  <dt className="text-text-secondary">Last Studied</dt>
+                  <dd className="font-semibold text-navy-ink">
+                    {new Date(progressRow.last_studied_at).toLocaleDateString()}
+                  </dd>
+                </div>
+              ) : null}
               {progressRow?.completed_at ? (
                 <div className="flex justify-between gap-2">
-                  <dt className="text-text-secondary">Completed</dt>
+                  <dt className="text-text-secondary">Completed Date</dt>
                   <dd className="font-semibold text-emerald-700">
                     {new Date(progressRow.completed_at).toLocaleDateString()}
                   </dd>
@@ -409,15 +527,24 @@ export function AuthenticatedTopicDetailsPage() {
             </dl>
           </Card>
 
-          <Card padding="md" className="space-y-2.5 bg-cream-warm/50">
+          <Card padding="md" className="space-y-3 bg-cream-warm/50">
             <p className="text-xs font-bold text-navy-ink">
-              Upcoming Study Tools (Phases 4–5)
+              Focus Timer &amp; Upcoming Phase 5 Tools
             </p>
             <p className="text-xs leading-relaxed text-text-secondary">
-              Study session timer logs, rich personal notes, resource bookmarks,
-              and spaced revision schedules will attach directly to this topic in
-              Phases 4 and 5.
+              Launch a tracked focus session directly for this topic. Rich personal notes, resource bookmarks, and spaced revision schedules unlock in Phase 5.
             </p>
+            <Button
+              variant="secondary"
+              size="sm"
+              fullWidth
+              leftIcon={<Play className="h-3.5 w-3.5" aria-hidden="true" />}
+              onClick={() =>
+                openTimerModal({ subjectId: subject.id, topicId: topic.id })
+              }
+            >
+              Study This Topic Now
+            </Button>
           </Card>
         </div>
       </div>

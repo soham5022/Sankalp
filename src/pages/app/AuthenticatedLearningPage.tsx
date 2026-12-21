@@ -34,12 +34,13 @@ import { useLearning } from '../../hooks/useLearning.ts'
 import { useToast } from '../../hooks/useToast.ts'
 import {
   buildReorderUpdates,
-  computeTopicCompletionStats,
   normalizeSubjectAccent,
   type LearningPathRow,
   type SubjectRow,
 } from '../../lib/learningMetrics.ts'
+import { computeDetailedProgressStats } from '../../lib/progressStats.ts'
 import type { LearningSubject } from '../../types/learning.ts'
+import { formatDurationLabel } from '../../utils/time.ts'
 
 type SubjectFilterTab = 'all' | 'academic' | 'starter' | 'custom'
 
@@ -381,7 +382,7 @@ export function AuthenticatedLearningPage() {
             const subjectTopics = topics.filter(
               (t) => t.subject_id === subject.id && !t.is_archived,
             )
-            const stats = computeTopicCompletionStats(
+            const stats = computeDetailedProgressStats(
               subjectTopics,
               topicProgressByTopicId,
             )
@@ -418,8 +419,11 @@ export function AuthenticatedLearningPage() {
                           {subject.title}
                         </h3>
                         <p className="text-xs text-text-secondary">
-                          {subjectModules.length} module(s) · {stats.completedTopics} /{' '}
-                          {stats.totalTopics} topics completed
+                          {subjectModules.length} mod(s) · {stats.completedTopics}/
+                          {stats.totalTopics} done ({stats.masteredCount} mastered)
+                          {stats.remainingEstimatedMinutes > 0
+                            ? ` · ${formatDurationLabel(stats.remainingEstimatedMinutes)} left`
+                            : ''}
                         </p>
                       </div>
                     </div>
