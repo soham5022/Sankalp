@@ -555,4 +555,72 @@ describe('Phase 4 Progress Tracking, Timer & Smart Planner', () => {
     fireEvent.click(screen.getByRole('button', { name: /Finish & Save/i }))
     expect(finishMock).toHaveBeenCalledTimes(1)
   })
+
+  it('integrates an enrolled 20-topic curriculum across Dashboard metrics, remaining duration, and Continue Learning', () => {
+    const twentyTopics = Array.from({ length: 20 }, (_, i) => ({
+      id: `dsa-t${i + 1}`,
+      user_id: 'u1',
+      subject_id: 's1',
+      module_id: 'm1',
+      template_topic_id: `tt-${i + 1}`,
+      title: `Concept ${i + 1}`,
+      description: 'Ordered starter concept',
+      difficulty: 'intermediate',
+      priority: i < 5 ? 'high' : 'medium',
+      estimated_minutes: 30,
+      suggested_task: '',
+      prerequisites: [],
+      target_date: null,
+      origin_kind: 'curriculum_source',
+      display_order: i,
+      is_archived: false,
+      created_at: '',
+      updated_at: '',
+    }))
+
+    const progressMap = new Map(
+      Array.from({ length: 4 }, (_, i) => [
+        `dsa-t${i + 1}`,
+        {
+          id: `pr-${i + 1}`,
+          user_id: 'u1',
+          topic_id: `dsa-t${i + 1}`,
+          status: i < 2 ? 'mastered' : 'learned',
+          started_at: '2026-12-20T00:00:00Z',
+          completed_at: '2026-12-21T00:00:00Z',
+          confidence_rating: 4,
+          last_studied_at: '2026-12-21T00:00:00Z',
+          total_study_seconds: 1800,
+          updated_at: '',
+        },
+      ]),
+    )
+
+    renderPhase4(
+      '/app',
+      {
+        topics: twentyTopics,
+        topicProgressByTopicId: progressMap,
+      },
+      {
+        continueRecommendation: {
+          topic: twentyTopics[4],
+          subject: makeLearningValue().subjects[0],
+          mod: makeLearningValue().modules[0],
+          status: 'not_started',
+          reason: 'Next in Computer Networks',
+          prerequisitesMet: true,
+        },
+      },
+    )
+
+    // 4/20 topics done = 20%; 16 remaining * 30m = 480m (8h) est. remaining
+    expect(screen.getAllByText('20%').length).toBeGreaterThanOrEqual(1)
+    expect(screen.getByText(/4 \/ 20/i)).toBeInTheDocument()
+    expect(screen.getByText(/2 learned · 2 mastered/i)).toBeInTheDocument()
+    expect(screen.getByText(/8h est\. remaining/i)).toBeInTheDocument()
+    expect(
+      screen.getByRole('link', { name: /Continue Learning: Concept 5/i }),
+    ).toHaveAttribute('href', '/app/topics/dsa-t5')
+  })
 })

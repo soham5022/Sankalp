@@ -2,6 +2,16 @@
 
 All notable changes to this project will be documented in this file.
 
+## [0.5.1] — 2026-12-25 (Phase 4.1: Stabilization & Curriculum Blocker Verification)
+
+### Added & Changed
+- **Roadmap UX Stabilization (`src/pages/app/AuthenticatedRoadmapsPage.tsx`):** Added explicit error retry state, empty published template fallback, real enrolled private progress bars (`computeDetailedProgressStats`), and collapsible ordered curriculum previews (`templateModules` + `templateTopics`).
+- **Verification Gap Coverage:** Expanded transactional RLS test (`supabase/tests/02_phase3_learning_rls_security.sql`) to exercise a full synthetic 20-topic / 4-module starter template (`curriculum_source` + `suggested_exercise` activities, `enroll_in_roadmap`, `23505` duplicate prevention, untouched existing `topic_progress`, cross-user isolation, and write-locked global templates). Added `src/context/LearningContext.test.tsx` and 20-topic curriculum integration coverage across `Phase3Learning.test.tsx` and `Phase4Planner.test.tsx`.
+- **Documentation & Branch Hygiene (`PROJECT_STATUS.md`, `CHANGELOG.md`):** Corrected stale `main` branch status, documented live external configuration audit (`gfuzdujvzuqboimelmqe` and Vercel CLI), and logged verified curriculum source blocker (`docs/curriculum/Master concepts.pdf` unavailable -> `0 / 140` concepts seeded).
+
+### Verified
+- `npx supabase migration list --remote` (`5` migrations synced), `pg_tables` live RLS (`24 / 24` public tables), `02_phase3_learning_rls_security.sql` (`ALL_PHASE3_RLS_CHECKS_PASSED`), `npm run typecheck`, `npm run lint` (`0` errors, `0` warnings across 130 files), `npm test` (`59 / 59` tests across 13 files), `npm run db:validate`, `npm run build`, and Playwright E2E (`1 passed` in `30.2s`); live authenticated E2E remains blocked pending test credentials.
+
 ## [0.5.0] — 2026-12-21 (Phase 4: Progress Tracking & Smart Study Planner)
 
 ### Added

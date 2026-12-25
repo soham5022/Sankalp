@@ -2,6 +2,8 @@ import {
   AlertCircle,
   ArrowRight,
   CheckCircle2,
+  ChevronDown,
+  ChevronUp,
   Compass,
   Plus,
 } from 'lucide-react'
@@ -17,22 +19,28 @@ import { Button } from '../../components/ui/Button.tsx'
 import { buttonClassName } from '../../components/ui/buttonStyles.ts'
 import { Card } from '../../components/ui/Card.tsx'
 import { PageHeader } from '../../components/ui/PageHeader.tsx'
+import { ProgressBar } from '../../components/ui/ProgressBar.tsx'
 import { Select } from '../../components/ui/Select.tsx'
 import { SUBJECT_ACCENT_STYLES } from '../../config/theme.ts'
 import { useAuth } from '../../hooks/useAuth.ts'
 import { useLearning } from '../../hooks/useLearning.ts'
 import { useToast } from '../../hooks/useToast.ts'
 import { normalizeSubjectAccent } from '../../lib/learningMetrics.ts'
+import { computeDetailedProgressStats } from '../../lib/progressStats.ts'
 import type { LearningSubject } from '../../types/learning.ts'
 
 export function AuthenticatedRoadmapsPage() {
   const { workspaces } = useAuth()
   const {
     loading,
+    error,
+    topics,
+    topicProgressByTopicId,
     roadmapTemplates,
     templateModules,
     templateTopics,
     enrollments,
+    refreshLearningData,
     enrollInRoadmap,
   } = useLearning()
   const { showToast } = useToast()
@@ -40,6 +48,7 @@ export function AuthenticatedRoadmapsPage() {
 
   const [targetWorkspaceId, setTargetWorkspaceId] = useState(workspaces[0]?.id ?? '')
   const [enrollingId, setEnrollingId] = useState<string | null>(null)
+  const [expandedTemplateId, setExpandedTemplateId] = useState<string | null>(null)
   const [pathDialogOpen, setPathDialogOpen] = useState(false)
   const [subjectDialogOpen, setSubjectDialogOpen] = useState(false)
 
@@ -138,24 +147,55 @@ export function AuthenticatedRoadmapsPage() {
         </div>
       </Card>
 
+      {error ? (
+        <Card padding="md" className="border-rose-200 bg-rose-50/75">
+          <div className="flex flex-wrap items-center justify-between gap-3 text-xs text-rose-800 sm:text-sm">
+            <span>Could not load roadmap templates: {error}</span>
+            <Button
+              size="sm"
+              variant="outline"
+              onClick={() => void refreshLearningData()}
+            >
+              Retry
+            </Button>
+          </div>
+        </Card>
+      ) : null}
+
       {loading && roadmapTemplates.length === 0 ? (
         <Card padding="lg" className="text-center text-sm text-text-secondary">
           Loading reusable roadmap templates...
+        </Card>
+      ) : roadmapTemplates.length === 0 ? (
+        <Card padding="lg" className="text-center text-sm text-text-secondary">
+          No published roadmap templates are available right now.
         </Card>
       ) : (
         <div className="grid gap-4 md:grid-cols-2">
           {roadmapTemplates.map((tpl) => {
             const accent = normalizeSubjectAccent(tpl.accent)
             const styles = SUBJECT_ACCENT_STYLES[accent]
-            const modCount = templateModules.filter(
-              (m) => m.template_id === tpl.id,
-            ).length
-            const seededTopicsCount = templateTopics.filter(
-              (t) => t.template_id === tpl.id,
-            ).length
+            const tplModules = templateModules
+              .filter((m) => m.template_id === tpl.id)
+              .sort((a, b) => a.display_order - b.display_order)
+            const tplTopics = templateTopics
+              .filter((t) => t.template_id === tpl.id)
+              .sort((a, b) => a.display_order - b.display_order)
+            const modCount = tplModules.length
+            const seededTopicsCount = tplTopics.length
             const existingEnrollment = enrollments.find(
               (e) => e.template_id === tpl.id,
             )
+            const enrolledTopics = existingEnrollment?.subject_id
+              ? topics.filter(
+                  (t) =>
+                    !t.is_archived && t.subject_id === existingEnrollment.subject_id,
+                )
+              : []
+            const enrolledStats = existingEnrollment?.subject_id
+              ? computeDetailedProgressStats(enrolledTopics, topicProgressByTopicId)
+              : null
+            const isExpanded = expandedTemplateId === tpl.id
 
             return (
               <Card
@@ -192,6 +232,81 @@ export function AuthenticatedRoadmapsPage() {
                   <p className="text-sm leading-relaxed text-text-secondary">
                     {tpl.description}
                   </p>
+
+                  {enrolledStats ? (
+                    <div className="space-y-1.5 rounded-xl border border-border-warm bg-cream-warm/45 p-3">
+                      <div className="flex items-center justify-between text-xs font-semibold text-navy-ink">
+                        <span>Your Private Progress</span>
+                        <span className="tabular-nums">
+                          {enrolledStats.completedTopics} / {enrolledStats.totalTopics}{' '}
+                          topics ({enrolledStats.completionPercent}%)
+                        </span>
+                      </div>
+                      <ProgressBar
+                        value={enrolledStats.completionPercent}
+                        height="sm"
+                        tone="teal"
+                        label={`${tpl.title} progress`}
+                      />
+                    </div>
+                  ) : null}
+
+                  <div>
+                    <button
+                      type="button"
+                      onClick={() =>
+                        setExpandedTemplateId(isExpanded ? null : tpl.id)
+                      }
+                      aria-expanded={isExpanded}
+                      className="inline-flex cursor-pointer items-center gap-1 text-xs font-semibold text-teal-deep hover:underline"
+                    >
+                      {isExpanded ? (
+                        <ChevronUp className="h-3.5 w-3.5" aria-hidden="true" />
+                      ) : (
+                        <ChevronDown className="h-3.5 w-3.5" aria-hidden="true" />
+                      )}
+                      <span>
+                        {isExpanded
+                          ? 'Hide Curriculum Outline'
+                          : `Preview Curriculum (${seededTopicsCount} topics)`}
+                      </span>
+                    </button>
+
+                    {isExpanded ? (
+                      <div className="mt-2.5 space-y-2 rounded-xl border border-border-warm bg-cream-warm/40 p-3 text-xs">
+                        {tplModules.length === 0 && tplTopics.length === 0 ? (
+                          <p className="text-text-secondary">
+                            No source topics seeded yet — curriculum ingestion will populate ordered modules and concepts once the verified PDF is supplied.
+                          </p>
+                        ) : (
+                          tplModules.map((mod, modIdx) => {
+                            const modTopics = tplTopics.filter(
+                              (t) => t.template_module_id === mod.id,
+                            )
+                            return (
+                              <div key={mod.id} className="space-y-1">
+                                <p className="font-bold text-navy-ink">
+                                  Module {modIdx + 1}: {mod.title}
+                                </p>
+                                <ol className="space-y-1 pl-4 text-text-secondary">
+                                  {modTopics.map((topic, topicIdx) => (
+                                    <li key={topic.id}>
+                                      <span className="font-medium text-navy-ink">
+                                        {topicIdx + 1}. {topic.title}
+                                      </span>
+                                      <span className="ml-1.5 text-[11px] text-text-muted">
+                                        ({topic.difficulty} · {topic.estimated_minutes}m)
+                                      </span>
+                                    </li>
+                                  ))}
+                                </ol>
+                              </div>
+                            )
+                          })
+                        )}
+                      </div>
+                    ) : null}
+                  </div>
                 </div>
 
                 <div className="flex flex-wrap items-center justify-between gap-3 border-t border-border-warm pt-3">

@@ -503,4 +503,65 @@ describe('Phase 3 Authenticated Learning Pages', () => {
       screen.getByRole('link', { name: /Next: Round Robin Scheduling/i }),
     ).toHaveAttribute('href', '/app/topics/t2')
   })
+
+  it('displays roadmap module/topic outline preview, enrolled private progress, and error retry state', () => {
+    const refreshMock = vi.fn()
+    renderWithProviders(
+      '/app/roadmaps',
+      makeLearningValue({
+        error: 'Network glitch',
+        refreshLearningData: refreshMock,
+        templateModules: [
+          {
+            id: 'tm-1',
+            template_id: 'tpl-dsa',
+            title: 'Arrays & Complexity',
+            description: 'Foundations',
+            display_order: 0,
+            created_at: '',
+            updated_at: '',
+          },
+        ],
+        templateTopics: [
+          {
+            id: 'tt-1',
+            template_id: 'tpl-dsa',
+            template_module_id: 'tm-1',
+            title: 'Prefix Sums',
+            description: 'Range queries',
+            difficulty: 'beginner',
+            priority: 'high',
+            estimated_minutes: 30,
+            prerequisites: [],
+            source_reference: 'Curriculum PDF',
+            display_order: 0,
+            created_at: '',
+            updated_at: '',
+          },
+        ],
+        enrollments: [
+          {
+            id: 'e1',
+            user_id: 'u1',
+            workspace_id: 'ws1',
+            template_id: 'tpl-dsa',
+            learning_path_id: 'p1',
+            subject_id: 's1',
+            enrolled_at: '',
+          },
+        ],
+      }),
+    )
+
+    expect(screen.getByText(/Could not load roadmap templates: Network glitch/i)).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: /Retry/i }))
+    expect(refreshMock).toHaveBeenCalledTimes(1)
+
+    expect(screen.getByText(/Your Private Progress/i)).toBeInTheDocument()
+    expect(screen.getByText(/1 \/ 2 topics \(50%\)/i)).toBeInTheDocument()
+
+    fireEvent.click(screen.getByRole('button', { name: /Preview Curriculum \(1 topics\)/i }))
+    expect(screen.getByText(/Module 1: Arrays & Complexity/i)).toBeInTheDocument()
+    expect(screen.getByText(/1\. Prefix Sums/i)).toBeInTheDocument()
+  })
 })

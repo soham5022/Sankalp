@@ -19,6 +19,7 @@ DECLARE
   v_enrolled_subj_a uuid;
   v_import_res jsonb;
   v_count integer;
+  v_idx integer;
   v_status text;
   v_completed_at timestamptz;
   v_blocked boolean;
@@ -32,33 +33,46 @@ BEGIN
     (v_user_a, '00000000-0000-0000-0000-000000000000', 'authenticated', 'authenticated', 'phase3-user-a@sankalp.invalid', 'hash', now(), '{"provider":"email","providers":["email"]}', '{"full_name":"Phase3 Alpha"}', now(), now()),
     (v_user_b, '00000000-0000-0000-0000-000000000000', 'authenticated', 'authenticated', 'phase3-user-b@sankalp.invalid', 'hash', now(), '{"provider":"email","providers":["email"]}', '{"full_name":"Phase3 Beta"}', now(), now());
 
-  -- Create isolated test template module/topic inside transaction to verify enrollment copy + template write lock
+  -- Create isolated synthetic 20-topic test template across 4 modules inside transaction to verify full enrollment copy, ordering & template write lock
   INSERT INTO public.roadmap_templates (
     slug, title, short_title, category, description, icon_key, accent, is_starter, is_published, expected_concept_count, source_seeded, display_order
   )
   VALUES (
-    'phase3-test-tpl', 'Test Starter Template', 'Test TPL', 'Engineering Core', 'Transactional verification template', 'code', 'orange', true, true, 1, true, 99
+    'phase3-test-tpl', 'Test Starter Template (20 Concepts)', 'Test TPL', 'Engineering Core', 'Transactional 20-topic verification template', 'code', 'orange', true, true, 20, true, 99
   )
   RETURNING id INTO v_tpl_id;
 
-  INSERT INTO public.roadmap_template_modules (template_id, title, description, display_order)
-  VALUES (v_tpl_id, 'Test Module 1', 'Test module description', 0)
-  RETURNING id INTO v_tpl_mod_id;
+  FOR m_idx IN 0..3 LOOP
+    INSERT INTO public.roadmap_template_modules (template_id, title, description, display_order)
+    VALUES (v_tpl_id, 'Test Module ' || (m_idx + 1), 'Synthetic module ' || (m_idx + 1), m_idx)
+    RETURNING id INTO v_tpl_mod_id;
 
-  INSERT INTO public.roadmap_template_topics (
-    template_id, template_module_id, title, description, difficulty, priority, estimated_minutes, prerequisites, display_order
-  )
-  VALUES (
-    v_tpl_id, v_tpl_mod_id, 'Test Concept 1', 'Concept body', 'beginner', 'high', 25, ARRAY['Basics'], 0
-  )
-  RETURNING id INTO v_tpl_topic_id;
+    FOR t_sub IN 0..4 LOOP
+      v_idx := m_idx * 5 + t_sub;
+      INSERT INTO public.roadmap_template_topics (
+        template_id, template_module_id, title, description, difficulty, priority, estimated_minutes, prerequisites, display_order
+      )
+      VALUES (
+        v_tpl_id,
+        v_tpl_mod_id,
+        'Test Concept ' || lpad((v_idx + 1)::text, 2, '0'),
+        'Synthetic concept description',
+        'beginner',
+        'high',
+        25,
+        ARRAY['Basics'],
+        t_sub
+      )
+      RETURNING id INTO v_tpl_topic_id;
 
-  INSERT INTO public.roadmap_template_activities (
-    template_topic_id, title, description, activity_type, source_origin, display_order
-  )
-  VALUES (
-    v_tpl_topic_id, 'Suggested Exercise 1', 'Distinguished from source curriculum', 'practice', 'suggested_exercise', 0
-  );
+      INSERT INTO public.roadmap_template_activities (
+        template_topic_id, title, description, activity_type, source_origin, display_order
+      )
+      VALUES
+        (v_tpl_topic_id, 'Source Study ' || (v_idx + 1), 'Curriculum origin item', 'reading', 'curriculum_source', 0),
+        (v_tpl_topic_id, 'Suggested Exercise ' || (v_idx + 1), 'Supplementary practice item', 'practice', 'suggested_exercise', 1);
+    END LOOP;
+  END LOOP;
 
   -- 2. Verify anonymous access is strictly blocked on all Phase 3 tables and RPCs
   PERFORM set_config('role', 'anon', true);
@@ -182,10 +196,34 @@ BEGIN
     RAISE EXCEPTION 'Unexpected syllabus import result: %', v_import_res;
   END IF;
 
-  -- Verify enroll_in_roadmap RPC succeeds once and prevents duplicate enrollment (23505)
+  -- Verify full 20-topic enroll_in_roadmap RPC succeeds, preserves 4 modules & 20 ordered topics, distinguishes activity origins, preserves existing progress, and blocks duplicate enrollment (23505)
   v_enrolled_subj_a := public.enroll_in_roadmap(v_tpl_id, v_ws_a);
   IF v_enrolled_subj_a IS NULL THEN
     RAISE EXCEPTION 'enroll_in_roadmap returned NULL subject_id';
+  END IF;
+
+  SELECT count(*) INTO v_count FROM public.modules WHERE subject_id = v_enrolled_subj_a;
+  IF v_count <> 4 THEN
+    RAISE EXCEPTION 'Expected 4 cloned modules, got %', v_count;
+  END IF;
+
+  SELECT count(*) INTO v_count FROM public.topics WHERE subject_id = v_enrolled_subj_a AND origin_kind = 'curriculum_source';
+  IF v_count <> 20 THEN
+    RAISE EXCEPTION 'Expected 20 cloned curriculum_source topics, got %', v_count;
+  END IF;
+
+  SELECT count(*) INTO v_count
+  FROM public.topic_activities ta
+  JOIN public.topics t ON t.id = ta.topic_id
+  WHERE t.subject_id = v_enrolled_subj_a AND ta.source_origin = 'suggested_exercise';
+  IF v_count <> 20 THEN
+    RAISE EXCEPTION 'Expected 20 cloned suggested_exercise activities, got %', v_count;
+  END IF;
+
+  -- Existing User A progress on custom topic MUST remain unchanged after enrollment
+  SELECT status INTO v_status FROM public.topic_progress WHERE topic_id = v_topic_a AND user_id = v_user_a;
+  IF v_status <> 'mastered' THEN
+    RAISE EXCEPTION 'Pre-existing user topic_progress was altered after enrollment, got %', v_status;
   END IF;
 
   v_blocked := false;
