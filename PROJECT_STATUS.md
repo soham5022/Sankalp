@@ -1,6 +1,6 @@
 # Project Status — Sankalp
 
-**Active Phase:** Phase 4.1 — Stabilization & Curriculum Blocker Verification (`docs/curriculum/Master concepts.pdf` unavailable -> `0 / 140` concepts seeded; roadmap UX, 20-topic enrollment/RLS tests, client integration tests, and Phase 4 integration verified; awaiting Master Concepts PDF + Phase 2 external owner actions)  
+**Active Phase:** Phase 4.1 Complete — Verified 140-Concept Master Curriculum Seeded (All 7 starter roadmaps × 20 verbatim PDF concepts = 140 concepts seeded on `gfuzdujvzuqboimelmqe`; 6/6 migrations synced; RLS & tests verified; Phase 2 external owner actions remain pending; ready for Phase 5)  
 **Last Updated:** 2026-12-25 (`Asia/Kolkata`)  
 **Repository:** `https://github.com/soham5022/Sankalp.git`  
 **Branches:** `main` (synchronized at `9988e01` through Phase 4), `development` (Phases 1–4.1 active implementation)  
@@ -15,7 +15,7 @@
 | npm | `12.0.2` | Verified | Package manager |
 | Git | `2.47.1.windows.1` | Verified | Remote `origin` configured; `main` and `development` branches |
 | GitHub CLI (`gh`) | `2.106.1` | Installed / Logged out | `git` pushes cleanly via Git Credential Manager; run `gh auth login` only if CLI PRs are desired |
-| Supabase CLI | `3.6.0` | Verified & Linked | Linked to `gfuzdujvzuqboimelmqe`; 5 migrations applied (`20261215123000`–`20261221160000`) and types synced |
+| Supabase CLI | `3.6.0` | Verified & Linked | Linked to `gfuzdujvzuqboimelmqe`; 6 migrations applied (`20261215123000`–`20261225120000`) and types synced |
 | Vercel CLI | `69.2.0` | Installed / Logged out | Still logged out; awaiting interactive `vercel login` before linking and preview deploy |
 | Docker Desktop | Not installed | Not available | Required only for local container stack (`supabase start`) |
 
@@ -27,7 +27,7 @@
 - [x] **Dynamic Learning Hierarchy, Academic Mode & Syllabus Import (`/app/learning`, `/app/roadmaps`, `/app/subjects/:subjectId`, `/app/subjects/:subjectId/modules/:moduleId`):** Full CRUD, display reordering, archiving, search/filtering, customizable Academic Mode (`degree_course`, `branch`, `semester`, `subject_code`), structured text/CSV syllabus parser with live preview & confirmation (`src/lib/syllabusImport.ts`), and 7 reusable starter roadmap template headers (`dsa`, `system-design`, `sql`, `apis`, `microservices`, `computer-networks`, `linux`).
 - [x] **Topic Details & Live Dashboard (`/app/topics/:topicId`, `/app`):** 4-state status persistence (`Not Started`, `Learning`, `Learned`, `Mastered`), difficulty/priority/duration/prerequisites, curriculum vs suggested vs personal activities, prev/next topic pagination, and real dashboard completion metrics (`Total`, `Completed`, `Remaining`, `Subject-wise progress`, `Continue Learning`, `Add Subject`, honest empty states).
 - [x] **QA & Security Verification:** `typecheck` (0 errors), `lint` (0 errors, 0 warnings across 109 files), `test` (39/39 Vitest tests across 8 files), `build` (succeeded), `db:validate` (4 migrations valid), `db:types` (synced from `--remote`), `supabase db query --remote` transactional cross-user RLS test `02_phase3_learning_rls_security.sql` (`ALL_PHASE3_RLS_CHECKS_PASSED`), live anon REST rejection (`401`/`42501` across all 11 Phase 3 tables), and Playwright E2E (`1 passed` across `360px`–`1920px`).
-- [ ] **Master Concepts PDF Curriculum Seed (`0 / 140` seeded):** The 7 starter template records are seeded (`source_seeded = false`, `template_topics = 0`) because the Master Concepts PDF was not present in the workspace; no replacement topics were invented.
+- [x] **Master Concepts PDF Curriculum Seed (`140 / 140` seeded):** Extracted all 7 domains × 20 exact concepts (`DSA`, `System Design`, `SQL`, `APIs`, `Microservices`, `Computer Networks`, `Linux`) from `docs/curriculum/Master concepts.pdf` into 28 logical modules, 140 concepts, and 280 origin-tagged activities via additive idempotent migration `20261225120000_phase4_1_seed_master_curriculum.sql` (`source_seeded = true`).
 - [ ] **External Owner Actions (from Phase 2):** Configure Google OAuth credentials in Supabase Dashboard (`external.google` currently `false`), configure custom SMTP for `supabase/templates/`, run `supabase/scripts/provision_owner.sql` after `sohammagar2308@gmail.com` registers & confirms email, and run `vercel login` for preview deployment.
 
 ## 3. Phase 4 Deliverables (Progress Tracking & Smart Study Planner)
@@ -47,24 +47,25 @@
   - `npm run build` -> succeeded (`dist/`)
   - Playwright E2E -> `1 passed (26.7s)` across `360px`–`1920px` (including protected redirects for `/app/planner` and `/app/tasks`)
 
-## 4. Phase 4.1 Stabilization, Curriculum Audit & External Configuration (`2026-12-25`)
+## 4. Phase 4.1 Stabilization, Curriculum Recovery & Verification (`2026-12-25`)
 
-- **Curriculum Source Audit (`0 / 140` Seeded — Blocked):** Verified `docs/curriculum/Master concepts.pdf` is absent (`0` PDFs in workspace). Per strict anti-fabrication rules, curriculum ingestion was stopped cleanly. Live remote query on `gfuzdujvzuqboimelmqe` confirmed all `7` starter templates (`dsa`, `system-design`, `sql`, `apis`, `microservices`, `computer-networks`, `linux`) retain `expected_concept_count = 20`, `source_seeded = false`, and `topic_count = 0`.
-- **Existing Enrollment Impact & Safe Recovery Path:** Remote inspection verified `total_enrollments = 0` and `empty_enrollments = 0` (`total_auth_users = 0`), so no live user subjects or progress are impacted. When the PDF is supplied, starter template tables will be populated additively while leaving any user-edited private subjects untouched; any future empty enrollment (`topic_count = 0`, no progress) can be safely recovered via opt-in backfill or re-enrollment without deleting custom data.
-- **Stabilized Roadmap UX & Test Coverage:** Updated `src/pages/app/AuthenticatedRoadmapsPage.tsx` with explicit error retry handling, empty template state, enrolled private `ProgressBar` completion readouts, and collapsible ordered module/topic curriculum previews. Expanded `supabase/tests/02_phase3_learning_rls_security.sql` to validate full 20-topic (4-module) enrollment, activity origin separation (`curriculum_source` vs `suggested_exercise`), duplicate `23505` rejection, cross-user isolation, and preservation of existing `topic_progress`. Added `src/context/LearningContext.test.tsx` (`enrollInRoadmap`, `23505` mapping, `importSyllabus`, `setTopicStatus`, `setTopicConfidence`) and 20-topic curriculum integration checks in `Phase3Learning.test.tsx` & `Phase4Planner.test.tsx`.
+- **Curriculum Seed Verified (`140 / 140` Concepts Live):** Read `docs/curriculum/Master concepts.pdf` and applied additive migration `20261225120000_phase4_1_seed_master_curriculum.sql` on `gfuzdujvzuqboimelmqe`. Live read-only SQL verification confirmed all 7 starter templates (`dsa`, `system-design`, `sql`, `apis`, `microservices`, `computer-networks`, `linux`) now have `source_seeded = true`, `modules_count = 4`, `topics_count = 20`, `source_activities = 20` (`curriculum_source`), and `exercise_activities = 20` (`suggested_exercise`) — totaling **28 modules, 140 verbatim PDF concepts, and 280 distinguished activities**.
+- **Existing Enrollment Impact & Safe Recovery Path:** Remote inspection verified `total_enrollments = 0` and `empty_enrollments = 0` (`total_auth_users = 0`), so zero existing user roadmaps or progress were disrupted. Updated `src/pages/app/AuthenticatedSubjectDetailsPage.tsx` so any pre-seed empty enrollment displays an accurate non-destructive notice without overwriting custom subjects or progress.
+- **Roadmap UX & Test Coverage:** Updated `src/pages/app/AuthenticatedRoadmapsPage.tsx` with error retry, empty fallback, enrolled progress bars, and collapsible module/topic previews. Verified verbatim 140-concept sequence in `src/lib/masterCurriculum.test.ts`, client RPC calls in `src/context/LearningContext.test.tsx`, 20-topic curriculum dashboard/planner flow in `Phase3Learning.test.tsx` & `Phase4Planner.test.tsx`, and live `'dsa'` 20-topic enrollment + RLS checks in `supabase/tests/02_phase3_learning_rls_security.sql`.
 - **Verification Results (2026-12-25):**
-  - `npx supabase migration list --remote`: `5` migrations (`20261215123000`–`20261221160000`) synced local & remote
+  - `npx supabase migration list --remote`: `6 / 6` migrations (`20261215123000`–`20261225120000`) synced local & remote
   - Live `pg_tables` query: `rowsecurity = true` across all `24` `public` tables
-  - `02_phase3_learning_rls_security.sql` (`--remote`): `ALL_PHASE3_RLS_CHECKS_PASSED`
-  - `npm run typecheck`: `0` errors · `npm run lint`: `0` errors, `0` warnings (`130` files) · `npm run db:validate`: `5` migrations valid
-  - `npm test`: `59 / 59` Vitest tests passed across `13` files · `npm run build`: succeeded (`dist/` in `3.39s`)
-  - Playwright E2E: `1 passed (30.2s)` (`/` landing, auth validation, protected route redirects including `/app/planner` and `/app/tasks`, `/demo/*` flows across `360px`–`1920px`); live authenticated browser E2E **blocked** (no E2E test user credentials configured).
+  - `02_phase3_learning_rls_security.sql` (`--remote`): `ALL_PHASE3_RLS_CHECKS_PASSED` (includes real 20-topic `'dsa'` enrollment, duplicate `23505` rejection, and preserved `'mastered'` progress)
+  - `03_phase4_planner_rls_security.sql` (`--remote`): `ALL_PHASE4_RLS_CHECKS_PASSED`
+  - `npm run typecheck`: `0` errors · `npm run lint`: `0` errors, `0` warnings (`131` files) · `npm run db:validate`: `6` migrations valid
+  - `npm test`: `60 / 60` Vitest tests passed across `14` files · `npm run build`: succeeded (`dist/` in `2.48s`)
+  - Playwright E2E: `1 passed (25.6s)` (`/` landing, auth validation, protected route redirects including `/app/planner` and `/app/tasks`, `/demo/*` flows across `360px`–`1920px`); live authenticated browser E2E **blocked** (no E2E test credentials configured).
 
 ## 5. External Configuration Status & Next Milestone
 
 - **Google OAuth:** `external.google = false` (needs Google Client ID/Secret in Supabase Auth -> Providers -> Google).
-- **Custom SMTP:** `external.email = true`, `mailer_autoconfirm = false`; custom SMTP cannot be verified via public auth settings and requires Supabase Dashboard Auth SMTP configuration before production scale.
+- **Custom SMTP:** `external.email = true`, `mailer_autoconfirm = false`; requires Supabase Dashboard Auth SMTP configuration before production scale.
 - **Owner Provisioning:** `auth.users = 0`, `user_roles (admin/owner) = 0`; register & confirm `sohammagar2308@gmail.com` then run `supabase/scripts/provision_owner.sql`.
 - **Vercel CLI / Hosting:** `npx vercel whoami` -> `Logged out` and `.vercel/` absent (`vercel.json` present); requires interactive `vercel login` + project link.
 
-Once `docs/curriculum/Master concepts.pdf` is supplied for the 140-concept migration seed and external owner setup completes, the project is ready for **Phase 5: Revision, Notes & Resource Management**.
+Phase 4.1 curriculum recovery is **complete**, and the codebase and database are **ready for Phase 5: Knowledge, Practice & Smart Revision** upon explicit approval.

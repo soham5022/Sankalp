@@ -51,6 +51,7 @@ export function AuthenticatedSubjectDetailsPage() {
     subjects,
     modules,
     topics,
+    templateTopics,
     topicProgressByTopicId,
     setSubjectArchived,
     setModuleArchived,
@@ -253,10 +254,9 @@ export function AuthenticatedSubjectDetailsPage() {
           <div className="flex items-start gap-2.5">
             <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
             <p>
-              This starter roadmap was enrolled cleanly, and the verified Master
-              Concepts PDF has not been supplied yet (0 source concepts seeded). You
-              can add modules and topics manually or use{' '}
-              <strong>Import Syllabus</strong> above right away.
+              {templateTopics.some((t) => t.template_id === subject.template_id)
+                ? 'This roadmap subject was created before the 20 verified concepts were seeded. Your custom changes remain preserved — add modules manually, use Import Syllabus above, or re-create/sync an empty shell cleanly.'
+                : 'This starter roadmap was enrolled cleanly, and the verified Master Concepts PDF has not been supplied yet (0 source concepts seeded). You can add modules and topics manually or use Import Syllabus above right away.'}
             </p>
           </div>
         </Card>

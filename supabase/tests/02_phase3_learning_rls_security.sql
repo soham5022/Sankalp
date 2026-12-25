@@ -61,7 +61,7 @@ BEGIN
         'high',
         25,
         ARRAY['Basics'],
-        t_sub
+        v_idx
       )
       RETURNING id INTO v_tpl_topic_id;
 
@@ -235,6 +235,43 @@ BEGIN
   IF NOT v_blocked THEN
     RAISE EXCEPTION 'Duplicate roadmap enrollment was allowed!';
   END IF;
+
+  -- Verify real seeded 'dsa' starter template clones all 20 PDF concepts in exact order without touching existing progress
+  SELECT id INTO v_tpl_id FROM public.roadmap_templates WHERE slug = 'dsa';
+  v_enrolled_subj_a := public.enroll_in_roadmap(v_tpl_id, v_ws_a);
+  SELECT count(*) INTO v_count FROM public.topics WHERE subject_id = v_enrolled_subj_a AND origin_kind = 'curriculum_source';
+  IF v_count <> 20 THEN
+    RAISE EXCEPTION 'Expected 20 cloned concepts for DSA roadmap, got %', v_count;
+  END IF;
+  IF NOT EXISTS (
+    SELECT 1 FROM public.topics WHERE subject_id = v_enrolled_subj_a AND title = 'Arrays' AND display_order = 0
+  ) OR NOT EXISTS (
+    SELECT 1 FROM public.topics WHERE subject_id = v_enrolled_subj_a AND title = 'Dijkstra''s Shortest Path' AND display_order = 16
+  ) OR NOT EXISTS (
+    SELECT 1 FROM public.topics WHERE subject_id = v_enrolled_subj_a AND title = 'Greedy' AND display_order = 19
+  ) THEN
+    RAISE EXCEPTION 'DSA cloned concept ordering/names mismatch against PDF';
+  END IF;
+
+  -- Duplicate enrollment on real 'dsa' template must also raise unique_violation (23505)
+  v_blocked := false;
+  BEGIN
+    PERFORM public.enroll_in_roadmap(v_tpl_id, v_ws_a);
+  EXCEPTION WHEN unique_violation THEN
+    v_blocked := true;
+  END;
+  IF NOT v_blocked THEN
+    RAISE EXCEPTION 'Duplicate DSA roadmap enrollment was allowed!';
+  END IF;
+
+  -- Existing User A progress on custom topic MUST still remain mastered
+  SELECT status INTO v_status FROM public.topic_progress WHERE topic_id = v_topic_a AND user_id = v_user_a;
+  IF v_status <> 'mastered' THEN
+    RAISE EXCEPTION 'Pre-existing user topic_progress was altered after DSA enrollment, got %', v_status;
+  END IF;
+
+  -- Restore synthetic template id before User B checks
+  SELECT id INTO v_tpl_id FROM public.roadmap_templates WHERE slug = 'phase3-test-tpl';
 
   -- 4. Switch to User B (authenticated attacker) and verify strict cross-user isolation
   PERFORM set_config('request.jwt.claims', json_build_object('sub', v_user_b::text, 'role', 'authenticated')::text, true);

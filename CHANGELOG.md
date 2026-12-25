@@ -2,6 +2,15 @@
 
 All notable changes to this project will be documented in this file.
 
+## [0.5.2] — 2026-12-25 (Phase 4.1 Curriculum Recovery: Verified 140 PDF Concepts)
+
+### Added & Changed
+- **Idempotent 140-Concept Curriculum Seed (`supabase/migrations/20261225120000_phase4_1_seed_master_curriculum.sql`):** Extracted all 7 categories × 20 verbatim concepts (`DSA`, `System Design`, `SQL`, `APIs`, `Microservices`, `Computer Networks`, `Linux` = 140 concepts) from `docs/curriculum/Master concepts.pdf` into 28 logical modules preserving exact PDF sequence (`0..19`), plus 280 origin-tagged activities (`140` `curriculum_source` provenance items + `140` `suggested_exercise` supplementary drills). Added unique template indexes for idempotency and validated exact 20 × 7 counts inside PostgreSQL before setting `source_seeded = true`.
+- **Empty Enrollment Message & Integrity Test:** Updated `src/pages/app/AuthenticatedSubjectDetailsPage.tsx` empty-shell recovery guidance for post-seed contexts and added `src/lib/masterCurriculum.test.ts` verifying all 140 verbatim PDF titles and sequence indices `0..19`. Expanded `supabase/tests/02_phase3_learning_rls_security.sql` to enroll and validate the real `'dsa'` 20-concept template cleanly inside rollback.
+
+### Verified
+- `npx supabase migration list --remote` (`6 / 6` migrations synced on `gfuzdujvzuqboimelmqe`), live distinct counts (`7` templates × `4` modules × `20` topics × `20` source + `20` exercise activities, all `source_seeded = true`), `02_phase3_learning_rls_security.sql` & `03_phase4_planner_rls_security.sql` (`ALL_PHASE3_RLS_CHECKS_PASSED` & `ALL_PHASE4_RLS_CHECKS_PASSED`), `npm run typecheck`, `npm run lint` (`0` errors, `0` warnings across 131 files), `npm test` (`60 / 60` across 14 files), `npm run db:validate` (`6` migrations), `npm run build`, and Playwright E2E (`1 passed` in `25.6s`).
+
 ## [0.5.1] — 2026-12-25 (Phase 4.1: Stabilization & Curriculum Blocker Verification)
 
 ### Added & Changed
