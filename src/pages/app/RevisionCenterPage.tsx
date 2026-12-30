@@ -1,3 +1,4 @@
+import { StudyDeck } from '../../components/study/StudyDeck.tsx'
 import { Check, RefreshCw } from 'lucide-react'
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
@@ -28,6 +29,7 @@ export function RevisionCenterPage() {
         subtitle="Revisit key concepts right before memory fades using spaced due queues and priority levels."
         badge={<Badge tone="teal">Phase 5 Spaced Engine Preview</Badge>}
       />
+      <StudyDeck scope="demo" />
 
       <Tabs
         ariaLabel="Filter revision items"

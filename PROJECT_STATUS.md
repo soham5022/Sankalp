@@ -1,11 +1,19 @@
 # Project Status — Sankalp
 
-**Active Phase:** Phase 4.1 Complete — Verified 140-Concept Master Curriculum Seeded (All 7 starter roadmaps × 20 verbatim PDF concepts = 140 concepts seeded on `gfuzdujvzuqboimelmqe`; 6/6 migrations synced; RLS & tests verified; Phase 2 external owner actions remain pending; ready for Phase 5)  
-**Last Updated:** 2026-12-25 (`Asia/Kolkata`)  
+**Active Phase:** Phase 5 portfolio slice · local study cards
+
+**Verified baseline:** Phase 4.1 Complete — Verified 140-Concept Master Curriculum Seeded (All 7 starter roadmaps × 20 verbatim PDF concepts = 140 concepts seeded on `gfuzdujvzuqboimelmqe`; 6/6 migrations synced; RLS & tests verified; Phase 2 external owner actions remain pending; ready for Phase 5)
+**Last Updated:** 2026-12-30 (`Asia/Kolkata`)
 **Repository:** `https://github.com/soham5022/Sankalp.git`  
 **Branches:** `main` (synchronized at `9988e01` through Phase 4), `development` (Phases 1–4.1 active implementation)  
 **Supabase Project:** `Sankalp` (`gfuzdujvzuqboimelmqe`, `eu-west-1`, PostgreSQL `17.12`)  
 **Vercel Scope / Project:** `soham5022s-projects` / `sankalp`
+
+## Portfolio branch · 30 December 2026
+
+Open `/demo/revision` or `/demo/notes` and choose **New study card**. Make a practice card, reveal the answer, grade recall, reload, then look it up in Notes. Cards can also hold notes, web bookmarks, exam dates and assignment deadlines. The signed-in routes use a separate per-user browser key. Use sample data on a personal browser. Storage is local, unencrypted and visible to people with browser access. No live database was connected or changed. This is a working portfolio slice. Remote study-card sync, the rest of the roadmap and deployment remain open.
+
+Verified locally with Node 24. Typecheck, lint, 63 unit tests, build and validation of the six existing migrations passed. Chromium passed both the full-site walkthrough and the new persistence and review scenario after extending the long walkthrough timeout. No hosted authentication, RLS or production checks were rerun. The records below describe earlier phases.
 
 ## 1. Environment & CLI Ledger
 

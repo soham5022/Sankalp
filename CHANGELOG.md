@@ -2,6 +2,12 @@
 
 All notable changes to this project will be documented in this file.
 
+## Portfolio branch · 2026-12-30
+
+- Added a local study deck shared by Notes and Revision with per-account storage, card editing, search, bookmarks, deadlines and recall scheduling in IST.
+- Added three unit tests and a browser test for card creation, persistence, recall and deletion. Increased the full-site walkthrough timeout for slower test machines. Both Playwright tests and all 63 unit tests passed.
+- Kept the remote schema unchanged. No cloud sync or production release is included.
+
 ## [0.5.2] — 2026-12-25 (Phase 4.1 Curriculum Recovery: Verified 140 PDF Concepts)
 
 ### Added & Changed

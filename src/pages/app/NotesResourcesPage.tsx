@@ -1,3 +1,4 @@
+import { StudyDeck } from '../../components/study/StudyDeck.tsx'
 import { NotebookText, Plus } from 'lucide-react'
 import { useMemo, useState, type FormEvent } from 'react'
 import { Badge } from '../../components/ui/Badge.tsx'
@@ -76,6 +77,7 @@ export function NotesResourcesPage() {
         }
       />
 
+      <StudyDeck scope="demo" />
       <SearchInput
         value={query}
         onChange={setQuery}

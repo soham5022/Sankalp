@@ -1,0 +1,21 @@
+import { expect, test } from '@playwright/test'
+
+test('study cards survive reload and review across notes and revision', async ({page}) => {
+  await page.goto('/demo/revision')
+  await page.getByRole('button', { name: 'New study card' }).click()
+  await page.getByPlaceholder('Question or title').fill('What does FIFO mean?')
+  await page.getByPlaceholder('Answer or notes').fill('First in, first out')
+  await page.getByRole('button', { name: 'Save card' }).click()
+  await page.reload()
+  await expect(page.getByText('What does FIFO mean?')).toBeVisible()
+  await expect(page.getByText('First in, first out')).toHaveCount(0)
+  await page.getByRole('button', { name: 'Show answer' }).click()
+  await expect(page.getByText('First in, first out')).toBeVisible()
+  await page.getByRole('button', { name: 'Remembered' }).click()
+  await page.goto('/demo/notes')
+  await expect(page.getByText('What does FIFO mean?')).toBeVisible()
+  await expect(page.getByText('0 due today or earlier')).toBeVisible()
+  page.on('dialog', dialog => dialog.accept())
+  await page.getByRole('article').filter({hasText:'What does FIFO mean?'}).getByRole('button',{name:'Delete'}).click()
+  await expect(page.getByText('What does FIFO mean?')).toHaveCount(0)
+})

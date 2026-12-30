@@ -1,3 +1,4 @@
+import { StudyDeck } from '../../components/study/StudyDeck.tsx'
 import {
   BarChart3,
   CalendarDays,
@@ -257,7 +258,11 @@ const SECTION_META: Record<
 }
 
 export function AuthenticatedModuleStubPage({ section }: PlannedModulePageProps) {
+  const { user } = useAuth()
   const meta = SECTION_META[section]
+  if (user && (section === 'revision' || section === 'notes')) {
+    return <StudyDeck key={user.id} scope={user.id} />
+  }
   const Icon = meta.icon
 
   return (

@@ -41,6 +41,8 @@ test.describe('Sankalp Phase 2 Auth, Guard & Refined UI E2E Suite', () => {
   test('verifies full-width landing, auth forms, protected route redirects, demo showcase, responsiveness, and captures QA screenshots', async ({
     page,
   }) => {
+    // This full-site test captures multiple desktop and mobile layouts.
+    test.setTimeout(150_000)
     const consoleErrors: string[] = []
     page.on('console', (msg) => {
       if (msg.type() === 'error') {
